@@ -165,7 +165,7 @@ main { padding: 0 var(--gutter) 64px; }
 .attr td { font-size: .92rem; }
 .attr td:last-child { width: 34%; padding-right: 0; }
 .attr button { padding: 0; margin-right: 14px; border: 0; background: none; font-size: .86rem; color: var(--green); text-decoration: underline; text-underline-offset: 3px; text-align: left; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 24px 56px; margin-top: 44px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 24px 56px; margin-top: 44px; }
 .fields div { padding-left: 16px; border-left: 3px solid var(--green); }
 .fields dt { font-family: var(--serif); font-size: 1.12rem; }
 .fields dd { font-size: .92rem; color: var(--muted); }
