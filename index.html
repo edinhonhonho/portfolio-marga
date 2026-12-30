@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Margareth Moraes · Geógrafa</title>
+  <meta name="author" content="Margareth Moraes">
+  <meta name="description" content="Atlas de projetos de Margareth Moraes, geógrafa e analista ambiental: recursos hídricos, uso e ocupação do solo e cartografia.">
+  <meta name="theme-color" content="#007d0c">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&family=DM+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="brand" href="#topo"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="favicon.svg#m"/></svg>Margareth Moraes</a>
+    <nav>
+      <a href="#atlas">Atlas</a>
+      <a href="#trajetoria">Trajetória</a>
+      <a href="#ferramentas">Ferramentas</a>
+      <a href="#contato">Contato</a>
+    </nav>
+  </header>
+
+  <section class="hero" id="topo">
+    <canvas id="hero-map" aria-hidden="true"></canvas>
+    <div class="hero-text">
+      <p class="eyebrow">Geógrafa · Analista Ambiental · Porto Alegre</p>
+      <h1>Margareth<br><em>Moraes</em></h1>
+      <p class="sub">Faço mapas e diagnósticos para planos de bacia e de uso do solo, do processamento do dado ao texto técnico.</p>
+      <div class="cta">
+        <a class="btn primary" href="#atlas">Abrir o atlas</a>
+        <a class="btn" href="mailto:margarethmoraes@outlook.com.br">Contato</a>
+        <a class="btn" href="https://www.linkedin.com/in/margamoraes" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <a class="btn" href="https://lattes.cnpq.br/2070751108358762" target="_blank" rel="noopener noreferrer">Lattes</a>
+      </div>
+    </div>
+    <p class="hero-credit">Bacia do rio Macaé (RJ). Curvas de nível e drenagem derivadas de modelo de elevação.<span class="hint"> Passe o mouse para ver a altitude.</span></p>
+  </section>
+
+  <main>
+    <section class="category" id="atlas">
+      <header class="sec-head">
+        <span class="num">01</span>
+        <div>
+          <h2>Atlas de projetos</h2>
+          <p>Escolha uma camada. O mapa vai até a área de estudo e o painel explica o que é, o que eu fiz e como.</p>
+        </div>
+      </header>
+
+      <div class="filters" id="filters" role="group" aria-label="Filtrar camadas por tema"></div>
+
+      <div class="atlas">
+        <div class="layers" id="layers" role="listbox" aria-label="Camadas"></div>
+
+        <div class="map-col">
+          <div class="map-wrap">
+            <div id="map" aria-label="Mapa interativo da área de estudo"></div>
+            <div class="swipe" id="swipe" hidden><button type="button" aria-label="Arraste para comparar"></button></div>
+            <span class="swipe-tag left" id="tag-left" hidden></span>
+            <span class="swipe-tag right" id="tag-right" hidden></span>
+            <svg class="north" viewBox="0 0 40 56" aria-label="Norte"><text x="20" y="11">N</text><path d="M20 16 31 50 20 43Z" fill="#14201a"/><path d="M20 16 9 50 20 43Z" fill="#fff" stroke="#14201a" stroke-width="1.5"/></svg>
+            <output class="coords" id="coords"></output>
+          </div>
+          <div class="toolbar">
+            <div class="tool"><span>Base</span><div class="seg" id="bases"></div></div>
+            <div class="tool"><span>Sobrepor</span><div class="seg" id="vectors"></div></div>
+            <div class="tool"><button type="button" class="compare" id="compare" aria-pressed="false">Comparar relevo e uso do solo</button></div>
+          </div>
+          <div class="legend" id="legend"></div>
+          <p class="source">Bases geradas para este site a partir de dados abertos (Terrain Tiles/SRTM, ESA WorldCover 2021, malha municipal do IBGE). Não são os mapas entregues nos projetos.</p>
+        </div>
+
+        <article class="info" id="info" aria-live="polite"></article>
+      </div>
+    </section>
+
+    <section class="category" id="trajetoria">
+      <header class="sec-head">
+        <span class="num">02</span>
+        <div><h2>Trajetória</h2><p>Trabalho e formação, do mais recente ao mais antigo.</p></div>
+      </header>
+      <ol class="river">
+        <li>
+          <time>2025 – atual</time>
+          <h3>Analista Ambiental</h3>
+          <p class="org">Água e Solo Estudos e Projetos</p>
+          <p>Planos de recursos hídricos, planos de uso e ocupação do solo e estudos hidrogeológicos. Antes, na mesma empresa: Assistente Ambiental (out/2025 – mar/2026) e Estagiária de Estudos e Projetos (abr – out/2025).</p>
+        </li>
+        <li>
+          <time>2023 – 2025</time>
+          <h3>Estagiária em Geoprocessamento</h3>
+          <p class="org">CREA-RS</p>
+          <p>Relatórios de fiscalização, painéis interativos e o site de dados geoespaciais.</p>
+        </li>
+        <li>
+          <time>2023</time>
+          <h3>Estagiária de Geoprocessamento</h3>
+          <p class="org">Secretaria da Segurança Pública do RS</p>
+          <p>Mapeamento de conflitos e territórios indígenas do Rio Grande do Sul.</p>
+        </li>
+        <li>
+          <time>2021 – 2025</time>
+          <h3>Bacharelado em Geografia</h3>
+          <p class="org">UFRGS</p>
+          <p>TCC sobre as transformações das dunas frontais entre Cidreira e Arroio do Sal.</p>
+        </li>
+        <li>
+          <time>2014 – 2018</time>
+          <h3>Técnico em Controle Ambiental</h3>
+          <p class="org">IFSul, campus Camaquã</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="category" id="ferramentas">
+      <header class="sec-head">
+        <span class="num">03</span>
+        <div><h2>Ferramentas e competências</h2></div>
+      </header>
+      <div class="grid tools">
+        <article class="card"><h3>ArcGIS Pro</h3><p>Análise de dados ambientais, mapas temáticos e exploração de metodologias.</p></article>
+        <article class="card"><h3>QGIS</h3><p>Processamento de dados.</p></article>
+        <article class="card"><h3>PostgreSQL / PostGIS</h3><p>Bancos de dados geográficos referentes aos produtos.</p></article>
+        <article class="card"><h3>ArcGIS Dashboards</h3><p>Painéis interativos para acompanhar ações de fiscalização.</p></article>
+        <article class="card"><h3>Excel</h3><p>Análise e visualização de dados no dia a dia.</p></article>
+      </div>
+      <div class="grid skills">
+        <article class="card"><h3>Recursos hídricos e planejamento ambiental</h3><p>Planos de bacia, diagnósticos físico-bióticos e socioeconômicos, monitoramento qualiquantitativo, erosão e estudos hidrogeológicos.</p></article>
+        <article class="card"><h3>Geoprocessamento e bancos de dados</h3><p>Análises espaciais, mapeamento temático, PostGIS e bases padronizadas para entrega.</p></article>
+        <article class="card"><h3>Comunicação técnica</h3><p>Relatórios, cadernos de respostas, apresentações e mapas temáticos. Formação na ELO Escola Livre de Oratória (2026).</p></article>
+        <article class="card"><h3>Orçamentos técnicos</h3><p>SICRO/DNIT e cotações.</p></article>
+      </div>
+    </section>
+
+    <section class="category" id="contato">
+      <header class="sec-head">
+        <span class="num">04</span>
+        <div><h2>Contato</h2></div>
+      </header>
+      <div class="contact">
+        <p>Geógrafa pela UFRGS e técnica em Controle Ambiental pelo IFSul. Inglês C2 (CEFR). Porto Alegre, RS.</p>
+        <a class="mail" href="mailto:margarethmoraes@outlook.com.br">margarethmoraes@outlook.com.br</a>
+        <div class="cta">
+          <a class="btn" href="https://www.linkedin.com/in/margamoraes" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          <a class="btn" href="https://lattes.cnpq.br/2070751108358762" target="_blank" rel="noopener noreferrer">Currículo Lattes</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="scale" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p>Margareth Moraes · Porto Alegre, 30°02′ S 51°13′ O</p>
+  </footer>
+
+  <dialog id="modal"><form method="dialog"><button aria-label="Fechar">×</button></form><img alt=""></dialog>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="camadas.js"></script>
+  <script src="atlas.js"></script>
+  <script src="hero.js"></script>
+</body>
+</html>
