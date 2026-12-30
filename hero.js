@@ -1,38 +1,49 @@
-// Capa: curvas de nível e drenagem da bacia do Macaé. Sob o cursor aparece a hipsometria.
+// Capa: Porto Alegre, o Delta do Jacuí e o Guaíba. A água desce como partículas sobre uma base
+// desenhada uma única vez, o que mantém a animação leve. Sob o cursor aparece o relevo.
 (function () {
   const canvas = document.getElementById('hero-map');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const DIR = 'assets/data/macae/';
+  const DIR = 'assets/data/capa/';
 
-  const relief = new Image();
-  relief.src = DIR + 'relevo.webp';
-
-  Promise.all(['meta', 'curvas', 'drenagem'].map(f => fetch(`${DIR}${f}.json`).then(r => r.json()))).then(([meta, curves, rivers]) => {
-    const [[s, w], [n, e]] = meta.bounds;
+  fetch(DIR + 'capa.json').then(r => r.json()).then(data => {
+    const [[s, w], [n, e]] = data.bounds;
     const my = lat => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
     const mx = lon => (lon * Math.PI) / 180;
     const x0 = mx(w), y1 = my(n), W = mx(e) - x0, H = y1 - my(s);
 
-    let width, height, k, ox, oy, still, streams;
+    let width, height, k, ox, oy, still, paths, drops = [], relief = null;
     const pointer = { x: 0, y: 0, r: 0, on: false };
 
-    const trace = (path, coords) => coords.forEach(([lon, lat], i) => {
-      const x = ox + (mx(lon) - x0) * k, y = oy + (y1 - my(lat)) * k;
-      i ? path.lineTo(x, y) : path.moveTo(x, y);
-    });
+    const project = coords => {
+      const pts = new Float32Array(coords.length * 2);
+      coords.forEach(([lon, lat], i) => {
+        pts[2 * i] = ox + (mx(lon) - x0) * k;
+        pts[2 * i + 1] = oy + (y1 - my(lat)) * k;
+      });
+      return pts;
+    };
+    const trace = (target, pts) => {
+      target.moveTo(pts[0], pts[1]);
+      for (let i = 2; i < pts.length; i += 2) target.lineTo(pts[i], pts[i + 1]);
+    };
+    const measure = pts => {
+      const len = new Float32Array(pts.length / 2);
+      for (let i = 1; i < len.length; i++) len[i] = len[i - 1] + Math.hypot(pts[2 * i] - pts[2 * i - 2], pts[2 * i + 1] - pts[2 * i - 1]);
+      return len;
+    };
 
     function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      // cobre a área, como background-size: cover
+      // cobre a área; em telas estreitas mantém o Guaíba visível
       k = Math.max(width / W, height / H);
-      ox = (width - W * k) / 2;
+      ox = Math.min(0, Math.max(width - W * k, width * (width < 700 ? 0.55 : 0.66) - (mx(-51.24) - x0) * k));
       oy = (height - H * k) / 2;
 
       still = document.createElement('canvas');
@@ -40,27 +51,58 @@
       still.height = canvas.height;
       const c = still.getContext('2d');
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
-      for (const major of [false, true]) {
-        const p = new Path2D();
-        curves.features.filter(f => f.properties.m === major).forEach(f => trace(p, f.geometry.coordinates));
-        c.strokeStyle = major ? 'rgba(160,230,165,.5)' : 'rgba(160,230,165,.2)';
-        c.lineWidth = major ? 1 : 0.6;
-        c.stroke(p);
-      }
-      streams = [1, 2, 3, 4, 5].map(o => {
-        const p = new Path2D();
-        rivers.features.filter(f => f.properties.o === o).forEach(f => trace(p, f.geometry.coordinates));
-        return { p, o };
+
+      const stroke = (list, style, lineWidth) => {
+        c.beginPath();
+        list.forEach(l => trace(c, project(l)));
+        c.strokeStyle = style;
+        c.lineWidth = lineWidth;
+        c.stroke();
+      };
+      c.beginPath();
+      data.margens.forEach(l => trace(c, project(l)));
+      c.fillStyle = 'rgba(46,121,184,.34)';
+      c.fill('evenodd');
+      c.strokeStyle = 'rgba(150,210,255,.55)';
+      c.lineWidth = 1;
+      c.stroke();
+      stroke(data.curvas.filter(f => !f.m).map(f => f.c), 'rgba(160,230,165,.17)', 0.6);
+      stroke(data.curvas.filter(f => f.m).map(f => f.c), 'rgba(160,230,165,.4)', 0.9);
+      for (let o = 1; o <= 5; o++) stroke(data.rios.filter(r => r.o === o).map(r => r.c), 'rgba(88,170,230,.4)', 0.3 + o * 0.4);
+
+      // caminhos por onde as partículas correm
+      const make = (coords, speed, size, every) => {
+        const pts = project(coords), len = measure(pts);
+        return { pts, len, total: len[len.length - 1], speed, size, every };
+      };
+      paths = [
+        ...data.correntes.map(c2 => make(c2, 95, 1.7, 115)),
+        ...data.rios.map(r => make(r.c, 38 + r.o * 9, r.o > 2 ? 1.6 : 1, 90 - r.o * 8)),
+      ];
+      drops = [];
+      paths.forEach(p => {
+        const count = Math.max(1, Math.round(p.total / p.every));
+        for (let i = 0; i < count; i++) drops.push({ p, d: ((i + Math.random()) / count) * p.total, i: 0 });
       });
       draw(0);
     }
 
-    function draw(t) {
+    function at(drop, d) {
+      const { len, pts } = drop.p;
+      let i = drop.i;
+      while (i > 0 && len[i] > d) i--;
+      while (i < len.length - 2 && len[i + 1] < d) i++;
+      drop.i = i;
+      const t = len[i + 1] > len[i] ? Math.min(1, Math.max(0, (d - len[i]) / (len[i + 1] - len[i]))) : 0;
+      return [pts[2 * i] + (pts[2 * i + 2] - pts[2 * i]) * t, pts[2 * i + 1] + (pts[2 * i + 3] - pts[2 * i + 1]) * t];
+    }
+
+    function draw(dt) {
       ctx.clearRect(0, 0, width, height);
       ctx.drawImage(still, 0, 0, width, height);
 
-      pointer.r += ((pointer.on ? 150 : 0) - pointer.r) * 0.12;
-      if (pointer.r > 2 && relief.complete && relief.naturalWidth) {
+      pointer.r += ((pointer.on ? 150 : 0) - pointer.r) * Math.min(1, dt * 9 || 1);
+      if (pointer.r > 2 && relief && relief.complete && relief.naturalWidth) {
         ctx.save();
         ctx.beginPath();
         ctx.arc(pointer.x, pointer.y, pointer.r, 0, Math.PI * 2);
@@ -74,27 +116,35 @@
         ctx.stroke();
       }
 
-      ctx.lineCap = 'round';
-      for (const { p, o } of streams) {
-        ctx.setLineDash([]);
-        ctx.strokeStyle = 'rgba(88,170,230,.45)';
-        ctx.lineWidth = 0.3 + o * 0.45;
-        ctx.stroke(p);
-        // traços que descem o rio, da nascente à foz
-        ctx.setLineDash([6, 22]);
-        ctx.lineDashOffset = -t * 0.018 * (1 + o * 0.25);
-        ctx.strokeStyle = 'rgba(170,222,255,.95)';
-        ctx.stroke(p);
+      // um traço por espessura, para desenhar tudo em poucas chamadas
+      const batches = new Map();
+      for (const drop of drops) {
+        const p = drop.p;
+        drop.d += p.speed * dt;
+        if (drop.d > p.total) { drop.d -= p.total; drop.i = 0; }
+        if (!batches.has(p.size)) batches.set(p.size, new Path2D());
+        const path = batches.get(p.size);
+        const head = at(drop, drop.d), mid = at(drop, Math.max(0, drop.d - 6)), tail = at(drop, Math.max(0, drop.d - 13));
+        path.moveTo(tail[0], tail[1]);
+        path.lineTo(mid[0], mid[1]);
+        path.lineTo(head[0], head[1]);
       }
-      ctx.setLineDash([]);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(196,232,255,.92)';
+      for (const [size, path] of batches) {
+        ctx.lineWidth = size;
+        ctx.stroke(path);
+      }
     }
 
-    let visible = true, frame;
-    const loop = t => { draw(t); frame = visible && !calm ? requestAnimationFrame(loop) : 0; };
-    new IntersectionObserver(([en]) => {
-      visible = en.isIntersecting;
-      if (visible && !frame && !calm) frame = requestAnimationFrame(loop);
-    }).observe(canvas);
+    let visible = true, frame = 0, last = 0;
+    const loop = t => {
+      draw(Math.min(0.05, (t - (last || t)) / 1000));
+      last = t;
+      frame = visible ? requestAnimationFrame(loop) : 0;
+    };
+    const start = () => { if (!frame && !calm) { last = 0; frame = requestAnimationFrame(loop); } };
+    new IntersectionObserver(([en]) => { visible = en.isIntersecting; if (visible) start(); }).observe(canvas);
 
     const hero = canvas.parentElement;
     hero.addEventListener('pointermove', ev => {
@@ -103,6 +153,11 @@
       pointer.x = ev.clientX - r.left;
       pointer.y = ev.clientY - r.top;
       pointer.on = true;
+      if (!relief) {
+        relief = new Image();
+        relief.onload = () => calm && draw(0);
+        relief.src = DIR + 'relevo.webp';
+      }
       if (calm) { pointer.r = 150; draw(0); }
     });
     hero.addEventListener('pointerleave', () => { pointer.on = false; if (calm) { pointer.r = 0; draw(0); } });

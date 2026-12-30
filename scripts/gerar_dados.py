@@ -23,7 +23,7 @@ from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "data"
-CACHE = Path(sys.argv[1]); CACHE.mkdir(parents=True, exist_ok=True)
+CACHE = Path(sys.argv[1] if len(sys.argv) > 1 else ".cache"); CACHE.mkdir(parents=True, exist_ok=True)
 R = 6378137.0
 
 # nome: (oeste, sul, leste, norte), zoom, exutório para delimitar a bacia
