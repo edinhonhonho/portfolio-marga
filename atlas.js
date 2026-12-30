@@ -157,6 +157,14 @@
       ${c.nota ? `<p class="note">${esc(c.nota)}</p>` : ''}
       ${shots ? `<h4 class="shots-title">Mapas produzidos no projeto</h4><div class="shots">${shots}</div>` : ''}
       ${stats}`;
+    // imagem ausente: tira o item e, se não sobrar nenhum, a galeria inteira
+    for (const img of el.querySelectorAll('.shots img')) {
+      img.addEventListener('error', () => {
+        const box = img.closest('.shots');
+        img.closest('button').remove();
+        if (!box.children.length) { box.previousElementSibling.remove(); box.remove(); }
+      });
+    }
     el.classList.remove('enter');
     void el.offsetWidth;
     el.classList.add('enter');
