@@ -76,8 +76,8 @@
         return { pts, len, total: len[len.length - 1], speed, size, every };
       };
       paths = [
-        ...data.correntes.map(c2 => make(c2, 95, 1.7, 115)),
-        ...data.rios.map(r => make(r.c, 38 + r.o * 9, r.o > 2 ? 1.6 : 1, 90 - r.o * 8)),
+        ...data.correntes.map(c2 => make(c2, 22, 1.7, 115)),
+        ...data.rios.map(r => make(r.c, 8 + r.o * 2.5, r.o > 2 ? 1.6 : 1, 90 - r.o * 8)),
       ];
       drops = [];
       paths.forEach(p => {
