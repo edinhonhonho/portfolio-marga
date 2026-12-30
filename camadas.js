@@ -21,6 +21,10 @@ window.CAMADAS = [
     feito: 'Elaborei a caracterização física do diagnóstico físico-biótico, dos mapas ao texto técnico, e revisei e organizei os demais temas.',
     como: ['Processamento dos dados de geologia, geomorfologia, solos e hidrografia', 'Produção dos mapas temáticos', 'Redação do texto técnico e revisão dos demais temas', 'Estruturação do banco de dados geográficos do projeto'],
     ferramentas: ['ArcGIS Pro', 'QGIS', 'PostGIS'],
+    imagens: [
+      { src: 'mapas/macae-hipsometria.jpg', legenda: 'Hipsometria da RH VIII' },
+      { src: 'mapas/macae-declividade-macae.jpg', legenda: 'Declividade da RH VIII' },
+    ],
   },
   {
     id: 'macae-monitoramento', grupo: 'agua', area: 'macae', base: 'sombra', vetores: ['drenagem', 'bacia', 'municipios'],
@@ -33,6 +37,20 @@ window.CAMADAS = [
     ferramentas: ['ArcGIS Pro', 'Excel', 'SICRO/DNIT'],
   },
   {
+    id: 'macae-clima', grupo: 'agua', area: 'macae', base: 'sombra', vetores: ['drenagem', 'bacia', 'municipios'],
+    titulo: 'Chuva e temperatura',
+    projeto: 'Revisão do Plano de Recursos Hídricos da RH VIII, Macaé e das Ostras (RJ)',
+    periodo: '2025 – atual',
+    oque: 'Como a chuva e a temperatura variam dentro da região e ao longo das estações. É o que entra de água na bacia antes de qualquer uso.',
+    feito: 'Produzi os mapas sazonais de precipitação e temperatura média da RH VIII.',
+    como: ['Dados de precipitação da ANA e de temperatura do INMET', 'Um mapa por estação do ano, com a mesma escala de cores'],
+    ferramentas: ['ArcGIS Pro'],
+    imagens: [
+      { src: 'mapas/macae-prec-sazonal.jpg', legenda: 'Precipitação média sazonal' },
+      { src: 'mapas/macae-temp-sazonal.jpg', legenda: 'Temperatura média sazonal' },
+    ],
+  },
+  {
     id: 'macae-socio', grupo: 'agua', area: 'macae', base: 'uso', vetores: ['bacia', 'municipios', 'drenagem'],
     titulo: 'Socioeconomia da bacia e das lagoas',
     projeto: 'Revisão do Plano de Recursos Hídricos da RH VIII, Macaé e das Ostras (RJ)',
@@ -41,6 +59,11 @@ window.CAMADAS = [
     feito: 'Elaborei a caracterização socioeconômica da bacia e das lagoas costeiras.',
     como: ['Levantamento e análise dos dados socioeconômicos', 'Mapeamento temático e texto técnico'],
     ferramentas: ['ArcGIS Pro', 'Excel'],
+    imagens: [
+      { src: 'mapas/macae-setores-2022-pop-v02.jpg', legenda: 'População por setor censitário, 2022' },
+      { src: 'mapas/macae-expansao-urbana-cidades.jpg', legenda: 'Expansão urbana 1985–2024: Macaé e Rio das Ostras' },
+      { src: 'mapas/macae-expansao-urbana-localidades.jpg', legenda: 'Expansão urbana 1985–2024: localidades' },
+    ],
   },
   {
     id: 'uvas-fisico', grupo: 'solo', area: 'uvas', base: 'relevo', vetores: ['drenagem', 'bacia', 'municipios'],
@@ -51,6 +74,23 @@ window.CAMADAS = [
     feito: 'Elaborei a caracterização física do diagnóstico físico-biótico e revisei e organizei os demais temas.',
     como: ['Processamento dos dados de geologia, geomorfologia, solos e hidrografia', 'Produção dos mapas temáticos', 'Redação do texto técnico'],
     ferramentas: ['ArcGIS Pro', 'QGIS', 'PostGIS'],
+    imagens: [
+      { src: 'mapas/uvas-hipsometria-v02.jpg', legenda: 'Hipsometria' },
+      { src: 'mapas/uvas-declividade-v00.jpg', legenda: 'Declividade' },
+    ],
+  },
+  {
+    id: 'uvas-app', grupo: 'solo', area: 'uvas', base: 'sombra', vetores: ['drenagem', 'bacia', 'municipios'],
+    titulo: 'Áreas de preservação permanente',
+    projeto: 'Plano de uso e ocupação da bacia de contribuição da represa de Chapéu d’Uvas (MG)',
+    periodo: '2025 – atual',
+    oque: 'As faixas e encostas que a lei manda preservar: margens de rios e da represa, nascentes, topos de morro e declividades acima de 100%.',
+    feito: 'Produzi a cartografia das áreas de preservação permanente da bacia.',
+    como: ['Modelo digital de terreno ANADEM (ANA)', 'Delimitação das APPs de hidrografia, declividade e topos de morro', 'Composição do mapa final'],
+    ferramentas: ['ArcGIS Pro'],
+    imagens: [
+      { src: 'mapas/uvas-areas-de-preservacao-permanente-v01.jpg', legenda: 'Áreas de preservação permanente' },
+    ],
   },
   {
     id: 'uvas-socio', grupo: 'solo', area: 'uvas', base: 'uso', vetores: ['bacia', 'municipios'],
@@ -72,6 +112,21 @@ window.CAMADAS = [
     como: ['Composição cartográfica dos resultados da modelagem', 'Padronização de legendas e layout dos mapas'],
     ferramentas: ['ArcGIS Pro'],
     nota: 'A tela mostra a declividade do terreno, não o resultado do modelo de erosão.',
+    imagens: [
+      { src: 'mapas/uvas-erosao.jpg', legenda: 'Erosão potencial média anual' },
+      { src: 'mapas/uvas-erosao-potencial-01-janeiro.jpg', legenda: 'Erosão potencial: Janeiro' },
+      { src: 'mapas/uvas-erosao-potencial-02-fevereiro.jpg', legenda: 'Erosão potencial: Fevereiro' },
+      { src: 'mapas/uvas-erosao-potencial-03-marco.jpg', legenda: 'Erosão potencial: Março' },
+      { src: 'mapas/uvas-erosao-potencial-04-abril.jpg', legenda: 'Erosão potencial: Abril' },
+      { src: 'mapas/uvas-erosao-potencial-05-maio.jpg', legenda: 'Erosão potencial: Maio' },
+      { src: 'mapas/uvas-erosao-potencial-06-junho.jpg', legenda: 'Erosão potencial: Junho' },
+      { src: 'mapas/uvas-erosao-potencial-07-julho.jpg', legenda: 'Erosão potencial: Julho' },
+      { src: 'mapas/uvas-erosao-potencial-08-agosto.jpg', legenda: 'Erosão potencial: Agosto' },
+      { src: 'mapas/uvas-erosao-potencial-09-setembro.jpg', legenda: 'Erosão potencial: Setembro' },
+      { src: 'mapas/uvas-erosao-potencial-10-outubro.jpg', legenda: 'Erosão potencial: Outubro' },
+      { src: 'mapas/uvas-erosao-potencial-11-novembro.jpg', legenda: 'Erosão potencial: Novembro' },
+      { src: 'mapas/uvas-erosao-potencial-12-dezembro.jpg', legenda: 'Erosão potencial: Dezembro' },
+    ],
   },
   {
     id: 'uvas-banco', grupo: 'solo', area: 'uvas', base: 'sombra', vetores: ['curvas', 'drenagem', 'bacia', 'municipios'],

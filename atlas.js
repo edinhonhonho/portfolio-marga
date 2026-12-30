@@ -143,7 +143,7 @@
       ? `<div class="stats"><p>Cobertura do solo ${zona} em 2021 (ESA WorldCover): ${m.uso.slice(0, 4).map(u => `${u.nome.toLowerCase()} ${num(u.pct)}%`).join(', ')}.</p>
            <div class="bar">${m.uso.map(u => `<span title="${u.nome}: ${num(u.pct)}%" style="width:${u.pct}%;background:${u.cor}"></span>`).join('')}</div></div>`
       : '';
-    const shots = (c.imagens || []).map(i => `<button type="button" data-src="${esc(i.src)}" data-alt="${esc(i.legenda)}"><img loading="lazy" src="${esc(i.src)}" alt="${esc(i.legenda)}"></button>`).join('');
+    const shots = (c.imagens || []).map(i => `<button type="button" data-src="${esc(i.src)}" data-alt="${esc(i.legenda)}"><img loading="lazy" src="${esc(i.src.replace('mapas/', 'mapas/mini/'))}" alt="${esc(i.legenda)}"><span>${esc(i.legenda)}</span></button>`).join('');
     el.innerHTML = `
       <p class="kind">${esc(c.periodo)}</p>
       <h3>${esc(c.titulo)}</h3>
@@ -155,7 +155,7 @@
       </div>
       <ul class="chips">${c.ferramentas.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
       ${c.nota ? `<p class="note">${esc(c.nota)}</p>` : ''}
-      ${shots ? `<div class="shots">${shots}</div>` : ''}
+      ${shots ? `<h4 class="shots-title">Mapas produzidos no projeto</h4><div class="shots">${shots}</div>` : ''}
       ${stats}`;
     el.classList.remove('enter');
     void el.offsetWidth;
