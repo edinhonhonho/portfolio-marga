@@ -13,8 +13,38 @@
     const mx = lon => (lon * Math.PI) / 180;
     const x0 = mx(w), y1 = my(n), W = mx(e) - x0, H = y1 - my(s);
 
-    let width, height, k, ox, oy, still, paths, drops = [], relief = null;
-    const pointer = { x: 0, y: 0, r: 0, on: false };
+    let width, height, k, ox, oy, paths, drops = [];
+    // três camadas: mapa parado, lente de relevo e partículas. A lente se move só por transform,
+    // então acompanha o cursor mesmo que a animação da água perca quadros.
+    const RAIO = 150;
+    const still = document.createElement('canvas');
+    still.setAttribute('aria-hidden', 'true');
+    const lente = document.createElement('div');
+    lente.className = 'lente';
+    const relevo = new Image();
+    relevo.alt = '';
+    lente.append(relevo);
+    canvas.before(still, lente);
+    const alvo = { x: 0, y: 0, on: false }, lp = { x: 0, y: 0, s: 0 };
+    let quadroLente = 0, antesLente = 0;
+
+    function pintaLente() {
+      lente.style.transform = `translate3d(${lp.x - RAIO}px, ${lp.y - RAIO}px, 0) scale(${lp.s})`;
+      relevo.style.transform = `translate3d(${ox - lp.x + RAIO}px, ${oy - lp.y + RAIO}px, 0)`;
+      lente.style.visibility = lp.s > 0.02 ? 'visible' : 'hidden';
+    }
+    function andaLente(t) {
+      const dt = Math.min(0.05, (t - (antesLente || t)) / 1000) || 0.016;
+      antesLente = t;
+      const a = calm ? 1 : 1 - Math.exp(-dt * 20), b = calm ? 1 : 1 - Math.exp(-dt * 9);
+      lp.x += (alvo.x - lp.x) * a;
+      lp.y += (alvo.y - lp.y) * a;
+      lp.s += ((alvo.on ? 1 : 0) - lp.s) * b;
+      pintaLente();
+      const parada = Math.abs(alvo.x - lp.x) < 0.3 && Math.abs(alvo.y - lp.y) < 0.3 && Math.abs((alvo.on ? 1 : 0) - lp.s) < 0.005;
+      quadroLente = parada ? 0 : requestAnimationFrame(andaLente);
+    }
+    const moveLente = () => { if (!quadroLente) { antesLente = 0; quadroLente = requestAnimationFrame(andaLente); } };
 
     const project = coords => {
       const pts = new Float32Array(coords.length * 2);
@@ -46,9 +76,10 @@
       ox = Math.min(0, Math.max(width - W * k, width * (width < 700 ? 0.55 : 0.66) - (mx(-51.24) - x0) * k));
       oy = (height - H * k) / 2;
 
-      still = document.createElement('canvas');
       still.width = canvas.width;
       still.height = canvas.height;
+      relevo.style.width = `${W * k}px`;
+      relevo.style.height = `${H * k}px`;
       const c = still.getContext('2d');
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -100,22 +131,6 @@
 
     function draw(dt) {
       ctx.clearRect(0, 0, width, height);
-      ctx.drawImage(still, 0, 0, width, height);
-
-      pointer.r += ((pointer.on ? 150 : 0) - pointer.r) * Math.min(1, dt * 9 || 1);
-      if (pointer.r > 2 && relief && relief.complete && relief.naturalWidth) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(pointer.x, pointer.y, pointer.r, 0, Math.PI * 2);
-        ctx.clip();
-        ctx.drawImage(relief, ox, oy, W * k, H * k);
-        ctx.restore();
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(pointer.x, pointer.y, pointer.r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
 
       // cada partícula é um rastro que se apaga; agrupar por espessura e opacidade mantém poucas chamadas
       const batches = new Map();
@@ -154,20 +169,23 @@
     hero.addEventListener('pointermove', ev => {
       if (ev.pointerType === 'touch') return;
       const r = canvas.getBoundingClientRect();
-      pointer.x = ev.clientX - r.left;
-      pointer.y = ev.clientY - r.top;
-      pointer.on = true;
-      if (!relief) {
-        relief = new Image();
-        relief.onload = () => calm && draw(0);
-        relief.src = DIR + 'relevo.webp';
-      }
-      if (calm) { pointer.r = 150; draw(0); }
-    });
-    hero.addEventListener('pointerleave', () => { pointer.on = false; if (calm) { pointer.r = 0; draw(0); } });
+      alvo.x = ev.clientX - r.left;
+      alvo.y = ev.clientY - r.top;
+      if (!relevo.src) relevo.src = DIR + 'relevo.webp';
+      if (lp.s < 0.02) { lp.x = alvo.x; lp.y = alvo.y; } // nasce sob o cursor
+      alvo.on = true;
+      moveLente();
+    }, { passive: true });
+    hero.addEventListener('pointerleave', () => { alvo.on = false; moveLente(); });
+    // carrega e decodifica o relevo antes do primeiro movimento
+    if (window.matchMedia('(hover: hover)').matches) {
+      relevo.src = DIR + 'relevo.webp';
+      if (relevo.decode) relevo.decode().catch(() => {});
+    }
 
     let timer;
     window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(resize, 150); });
     resize();
+    pintaLente();
   });
 })();
