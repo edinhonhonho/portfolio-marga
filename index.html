@@ -7,7 +7,7 @@
   <meta name="author" content="Marga Moraes">
   <meta name="description" content="Atlas de projetos de Marga Moraes, geógrafa e analista ambiental: recursos hídricos, uso e ocupação do solo e cartografia.">
   <meta name="theme-color" content="#007d0c">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&family=DM+Mono&display=swap" rel="stylesheet">
@@ -48,27 +48,33 @@
         <span class="num">01</span>
         <div>
           <h2>Atlas de projetos</h2>
-          <p>Nove produtos, cada um mostrando um tipo de análise. Escolha um e troque as camadas no mapa.</p>
+          <p>Nove produtos, cada um mostrando um tipo de análise. Escolha um: o mapa e a explicação mudam juntos.</p>
         </div>
       </header>
 
-      <div class="cats" id="filters" role="group" aria-label="Categorias"></div>
-      <div class="prods" id="layers" role="listbox" aria-label="Produtos"></div>
-      <div class="board">
-        <aside class="lista">
-          <h4>Camadas calculadas</h4>
-          <div id="temas" role="radiogroup" aria-label="Camada no mapa"></div>
-          <div id="passos" hidden></div>
-          <div class="legend" id="legend"></div>
-          <p class="como" id="como"></p>
-        </aside>
-        <div class="map-wrap">
-          <div class="sheet" id="sheet" hidden></div>
-          <div id="map" aria-label="Mapa interativo da área de estudo"></div>
-          <p class="achado" id="achado" hidden></p>
-        </div>
+      <div class="escolha">
+        <button type="button" data-passo="-1" aria-label="Produto anterior">‹</button>
+        <select id="escolha" aria-label="Produto"></select>
+        <button type="button" data-passo="1" aria-label="Próximo produto">›</button>
       </div>
-      <article class="info" id="info" aria-live="polite"></article>
+      <div class="board" id="board">
+        <nav class="indice" id="indice" aria-label="Produtos do atlas"></nav>
+        <div class="centro">
+          <div class="camadas"><span>Camada</span><div id="temas" role="radiogroup" aria-label="Camada no mapa"></div></div>
+          <div class="palco">
+            <div class="map-wrap">
+              <div id="map" aria-label="Mapa interativo da área de estudo"></div>
+              <div id="passos" hidden></div>
+            </div>
+            <div class="rodape">
+              <p class="achado" id="achado" hidden></p>
+              <div><div class="legend" id="legend"></div><p class="como" id="como"></p></div>
+            </div>
+            <div class="sheet" id="sheet" hidden></div>
+          </div>
+        </div>
+        <article class="ficha" id="info" aria-live="polite"></article>
+      </div>
       <p class="source">Camadas e números calculados para este site com dados abertos: relevo SRTM (Terrain Tiles), ESA WorldCover 2021, malha municipal do IBGE e chuva dos postos da ANA (GHCN/NOAA). Não são os arquivos entregues nos projetos. O limite da RH VIII vem do arquivo do projeto.</p>
     </section>
 

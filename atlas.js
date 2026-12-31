@@ -1,4 +1,4 @@
-// Atlas interativo: categoria, produto, camadas calculadas no mapa e ficha do projeto.
+// Atlas interativo: índice de produtos, mapa com camadas e ficha do projeto, lado a lado.
 (function () {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -7,10 +7,11 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = v => v.toLocaleString('pt-BR');
 
-  const map = L.map('map', { zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: false, preferCanvas: true });
+  const map = L.map('map', { zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: false, preferCanvas: true, zoomControl: false });
+  L.control.zoom({ position: 'topright' }).addTo(map);
   map.attributionControl.setPrefix(false);
   map.attributionControl.addAttribution('ESA WorldCover 2021 (CC BY 4.0) · SRTM/Terrain Tiles · IBGE · ANA');
-  L.control.scale({ imperial: false }).addTo(map);
+  L.control.scale({ imperial: false, position: 'topleft' }).addTo(map);
   map.createPane('base').style.zIndex = 200;
   map.createPane('tema').style.zIndex = 250;
   map.on('click', () => map.scrollWheelZoom.enable());
@@ -25,7 +26,7 @@
   const COM_BACIA = ['macae', 'uvas', 'joinville'];
   const COM_CALC = [...COM_BACIA, 'litoral', 'viana'];
 
-  let grupo, current, data, tema, passo = 0, token = 0, timer = null;
+  let escolhido, current, data, tema, passo = 0, token = 0, timer = null;
   let temaLayer, baseLayer, vectorLayers = {};
   const active = new Set();
 
@@ -85,27 +86,26 @@
 
   function desenha() {
     const vis = tema === 'banco' || tema === 'fluxo';
-    document.querySelector('.board').classList.toggle('sem-mapa', tema === 'fluxo');
+    $('board').classList.toggle('sem-mapa', vis);
+    if (!vis) map.invalidateSize({ animate: false });
     achado();
     $('sheet').hidden = !vis;
+    $('sheet').classList.remove('fluxo-sheet');
     if (temaLayer) { map.removeLayer(temaLayer); temaLayer = null; }
     for (const b of $('temas').children) b.setAttribute('aria-checked', b.dataset.k === tema);
     if (tema === 'fluxo') {
       $('passos').hidden = true;
-      $('legend').innerHTML = '';
-      $('como').textContent = '';
+      $('sheet').classList.add('fluxo-sheet');
       $('sheet').innerHTML = `<ol class="fluxo">${current.fluxo.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('')}</ol>
         <p class="aviso">Os dados das comunidades são do projeto e não são publicados aqui.</p>`;
       return;
     }
     if (vis) {
       const tabela = (n, tipo) => `<li><i class="${tipo}"></i>${esc(n)}</li>`;
-      $('sheet').innerHTML = `<div class="db"><p><i class="vetor"></i>vetor <i class="raster"></i>raster</p><div>${current.banco.map(([nome, vet, ras]) =>
+      $('sheet').innerHTML = `<div class="db"><p>Camadas do banco de dados do projeto, por tema: <i class="vetor"></i>vetor <i class="raster"></i>raster</p><div>${current.banco.map(([nome, vet, ras]) =>
         `<section><h4>${esc(nome)}<small>${vet.length + ras.length}</small></h4><ul>${vet.map(n => tabela(n, 'vetor')).join('')}${ras.map(n => tabela(n, 'raster')).join('')}</ul></section>`).join('')}</div></div>`;
       $('sheet').scrollTop = 0;
       $('passos').hidden = true;
-      $('legend').innerHTML = '';
-      $('como').textContent = 'Nomes das camadas organizadas no banco de dados do projeto.';
       return;
     }
     const t = camada(tema), p = t.passos && t.passos[passo], b = data.meta.bounds;
@@ -156,10 +156,12 @@
     el.hidden = false;
   }
 
+  const CURTOS = { uso: 'Uso do solo', app: 'APPs', app_uso: 'Conflito de uso', chuva: 'Chuva média', muni: 'Municípios', areia: 'Areia e área construída' };
+
   function painel() {
     const c = current;
-    const itens = c.temas.map(k => [k, camada(k).nome]);
-    if (c.banco) itens.push(['banco', 'Organização do banco de dados']);
+    const itens = c.temas.map(k => [k, CURTOS[k] || camada(k).nome]);
+    if (c.banco) itens.push(['banco', 'Banco de dados']);
     if (c.fluxo) itens.push(['fluxo', 'Etapas do diagnóstico']);
     $('temas').innerHTML = itens.map(([k, n]) => `<button type="button" role="radio" data-k="${k}" aria-checked="false">${esc(n)}</button>`).join('');
   }
@@ -167,14 +169,17 @@
   function info() {
     const c = current;
     $('info').innerHTML = `
-      <header><p class="kind">${esc(c.periodo)}</p><h3>${esc(c.titulo)}</h3><p class="project">${esc(c.projeto)}</p>
-        <ul class="chips">${c.ferramentas.map(f => `<li>${esc(f)}</li>`).join('')}</ul></header>
-      <div class="cols">
-        <div><h4>O que é</h4><p>${esc(c.oque)}</p></div>
-        <div><h4>O que foi feito</h4><p>${esc(c.feito)}</p></div>
-        <div><h4>Como foi feito</h4><ol>${c.como.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
-      </div>
-      ${c.nota ? `<p class="note">${esc(c.nota)}</p>` : ''}`;
+      <header><p class="kind">${CAMADAS.indexOf(c) + 1} de ${CAMADAS.length} · ${esc(c.periodo)}</p><h3>${esc(c.titulo)}</h3>
+        <p class="project">${esc(c.projeto)}</p><p class="lead">${esc(c.mostra)}</p></header>
+      <div class="corpo">
+        <h4>O que é</h4><p>${esc(c.oque)}</p>
+        <h4>O que foi feito</h4><p>${esc(c.feito)}</p>
+        <h4>Como foi feito</h4><ol>${c.como.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+        ${c.nota ? `<p class="note">${esc(c.nota)}</p>` : ''}
+        <p class="usadas">${c.ferramentas.map(esc).join(' · ')}</p>
+        <div class="passa"><button type="button" data-passo="-1">← Anterior</button><button type="button" data-passo="1">Próximo →</button></div>
+      </div>`;
+    $('info').scrollTop = 0;
   }
 
   async function select(id, animate) {
@@ -206,9 +211,20 @@
     const bacia = data.vetores.bacia;
     const viana = c.area === 'viana' ? [[-29.66, -55.72], [-29.34, -55.26]] : null;
     const alvo = bacia ? L.geoJSON(bacia).getBounds() : L.latLngBounds(c.foco || viana || meta.bounds);
-    const zoom = map.getBoundsZoom(alvo, false, L.point(24, 24));
-    if (animate && !calm && sameArea) map.flyTo(alvo.getCenter(), zoom, { duration: 0.8 });
-    else map.setView(alvo.getCenter(), zoom, { animate: false });
+    $('board').classList.remove('sem-mapa');
+    // no celular o mapa acompanha o formato da área, para não sobrar margem vazia
+    $('map').style.height = '';
+    if (window.innerWidth <= 760) {
+      const no = L.CRS.EPSG3857.latLngToPoint(alvo.getNorthWest(), 10), se = L.CRS.EPSG3857.latLngToPoint(alvo.getSouthEast(), 10);
+      const ideal = $('map').clientWidth * ((se.y - no.y) / (se.x - no.x)) * 1.25;
+      $('map').style.height = `${Math.round(Math.max(260, Math.min(window.innerHeight * 0.5, ideal)))}px`;
+    }
+    map.invalidateSize({ animate: false });
+    const tempo = ['chuva', 'erosao'].includes(c.temas[0]) && !narrow();
+    const folga = { paddingTopLeft: [12, 12], paddingBottomRight: [12, tempo ? 68 : 12] };
+    const zoom = map.getBoundsZoom(alvo, false, L.point(24, tempo ? 80 : 24));
+    if (animate && !calm && sameArea) map.flyToBounds(alvo, { ...folga, duration: 0.8 });
+    else map.fitBounds(alvo, { ...folga, animate: false });
     map.setMinZoom(zoom - 1.5);
 
     painel();
@@ -217,29 +233,31 @@
     info();
   }
 
-  // mostra os produtos da categoria e marca o escolhido
   function mark(c) {
-    if (c.grupo !== grupo) {
-      grupo = c.grupo;
-      $('layers').innerHTML = CAMADAS.filter(x => x.grupo === grupo).map(x =>
-        `<button type="button" role="option" data-id="${x.id}"><b>${esc(x.titulo)}</b><span>${esc(x.mostra)}</span></button>`).join('');
-      for (const b of $('filters').children) b.setAttribute('aria-pressed', b.dataset.g === grupo);
-    }
-    for (const b of $('layers').children) {
-      b.setAttribute('aria-selected', b.dataset.id === c.id);
-    }
+    for (const b of $('indice').querySelectorAll('button')) b.setAttribute('aria-current', b.dataset.id === c.id);
+    $('escolha').value = c.id;
+    escolhido = c.id;
   }
 
-  $('filters').innerHTML = GRUPOS.map(g =>
-    `<button type="button" data-g="${g.id}" aria-pressed="false">${g.nome}<sup>${CAMADAS.filter(c => c.grupo === g.id).length}</sup></button>`).join('');
+  const porGrupo = faz => GRUPOS.map(g => faz(g, CAMADAS.filter(c => c.grupo === g.id))).join('');
+  $('indice').innerHTML = porGrupo((g, itens) => `<h4>${g.nome}</h4>` + itens.map(c =>
+    `<button type="button" data-id="${c.id}" aria-current="false"><i>${CAMADAS.indexOf(c) + 1}</i>${esc(c.titulo)}</button>`).join(''));
+  $('escolha').innerHTML = porGrupo((g, itens) => `<optgroup label="${g.nome}">` + itens.map(c =>
+    `<option value="${c.id}">${CAMADAS.indexOf(c) + 1}. ${esc(c.titulo)}</option>`).join('') + '</optgroup>');
 
-  $('filters').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (b && b.dataset.g !== grupo) select(CAMADAS.find(c => c.grupo === b.dataset.g).id, true);
-  });
-  $('layers').addEventListener('click', e => {
+  $('indice').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (b) select(b.dataset.id, true);
+  });
+  $('escolha').addEventListener('change', e => select(e.target.value, true));
+  // anterior e próximo, no seletor do celular e no fim da ficha
+  $('atlas').addEventListener('click', e => {
+    const b = e.target.closest('button[data-passo]');
+    if (!b) return;
+    const i = CAMADAS.findIndex(c => c.id === escolhido);
+    select(CAMADAS[(i + Number(b.dataset.passo) + CAMADAS.length) % CAMADAS.length].id, true);
+    const topo = narrow() ? $('escolha') : $('board');
+    if (b.closest('.ficha') && topo.getBoundingClientRect().top < 0) topo.scrollIntoView({ block: 'start' });
   });
   $('temas').addEventListener('click', e => {
     const b = e.target.closest('button');

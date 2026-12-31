@@ -1,6 +1,6 @@
 // Capa: Porto Alegre, o Delta do Jacuí e o Guaíba. A água desce como partículas sobre uma base
-// desenhada uma única vez, o que mantém a animação leve. Sob o cursor aparece a malha
-// hidrográfica completa, parada.
+// desenhada uma única vez, o que mantém a animação leve. Sob o cursor aparecem a altimetria
+// e a malha hidrográfica completa, parada.
 (function () {
   const canvas = document.getElementById('hero-map');
   if (!canvas) return;
@@ -14,7 +14,8 @@
     const mx = lon => (lon * Math.PI) / 180;
     const x0 = mx(w), y1 = my(n), W = mx(e) - x0, H = y1 - my(s);
 
-    let width, height, k, ox, oy, paths, drops = [];
+    let width, height, k, ox, oy, paths, drops = [], desenhaLente = () => {};
+    const relevo = new Image();
     // três camadas: mapa parado, partículas e a lente com a malha. A lente se move só por transform,
     // então acompanha o cursor mesmo que a animação da água perca quadros.
     const RAIO = 150;
@@ -30,7 +31,8 @@
     let quadroLente = 0, antesLente = 0;
 
     function pintaLente() {
-      lente.style.transform = `translate3d(${lp.x - RAIO}px, ${lp.y - RAIO}px, 0) scale(${lp.s})`;
+      lente.style.transform = `translate3d(${lp.x - RAIO}px, ${lp.y - RAIO}px, 0)`;
+      lente.style.opacity = lp.s; // só aparece em transparência: nada muda de escala
       malha.style.transform = `translate3d(${RAIO - lp.x}px, ${RAIO - lp.y}px, 0)`;
       lente.style.visibility = lp.s > 0.02 ? 'visible' : 'hidden';
     }
@@ -106,21 +108,25 @@
       malha.style.width = `${width}px`;
       malha.style.height = `${height}px`;
       const m = malha.getContext('2d');
-      m.setTransform(dpr, 0, 0, dpr, 0, 0);
-      m.fillStyle = '#03200a';
-      m.fillRect(0, 0, width, height);
-      m.lineJoin = m.lineCap = 'round';
-      m.beginPath();
-      data.margens.forEach(l => trace(m, project(l)));
-      m.fillStyle = '#1d5b8f';
-      m.fill('evenodd');
-      ['#4f8fbd', '#62aede', '#80c8f2', '#b4e0fb', '#e8f7ff'].forEach((cor, i) => {
+      desenhaLente = () => {
+        m.setTransform(dpr, 0, 0, dpr, 0, 0);
+        m.fillStyle = '#0b3a15';
+        m.fillRect(0, 0, width, height);
+        if (relevo.complete && relevo.naturalWidth) m.drawImage(relevo, ox, oy, W * k, H * k);
+        m.lineJoin = m.lineCap = 'round';
         m.beginPath();
-        data.rios.filter(r => r.o === i + 1).forEach(r => trace(m, project(r.c)));
-        m.strokeStyle = cor;
-        m.lineWidth = [0.7, 1.1, 1.7, 2.6, 3.6][i];
-        m.stroke();
-      });
+        data.margens.forEach(l => trace(m, project(l)));
+        m.fillStyle = 'rgba(30,105,170,.75)';
+        m.fill('evenodd');
+        ['#2b77b0', '#1c6aa6', '#105c99', '#084c85', '#043d70'].forEach((cor, i) => {
+          m.beginPath();
+          data.rios.filter(r => r.o === i + 1).forEach(r => trace(m, project(r.c)));
+          m.strokeStyle = cor;
+          m.lineWidth = [0.8, 1.2, 1.9, 2.8, 3.8][i];
+          m.stroke();
+        });
+      };
+      desenhaLente();
 
       // caminhos por onde as partículas correm
       // cada ordem de rio tem sua própria presença: as cabeceiras são fios discretos, os troncos se destacam
@@ -197,6 +203,9 @@
       moveLente();
     }, { passive: true });
     hero.addEventListener('pointerleave', () => { alvo.on = false; moveLente(); });
+    relevo.onload = () => desenhaLente();
+    relevo.src = DIR + 'relevo.webp';
+
     let timer;
     window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(resize, 150); });
     resize();
