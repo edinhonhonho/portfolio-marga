@@ -255,7 +255,44 @@ class Area:
         (self.dir / "calc.json").write_text(json.dumps({"bounds": self.bounds, "camadas": self.camadas}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def areia(nome, faixa_km=None, municipio=None):
+    """Areia exposta e área construída, numa faixa de costa ou dentro de um município."""
+    bbox, z, _ = AREAS[nome]
+    dem, ext, res = dem_mosaic(bbox, z)
+    lc = landcover(ext, dem.shape)
+    tr = from_bounds(*ext, dem.shape[1], dem.shape[0])
+    proj = lambda g: reproj(lambda x, y: (np.radians(x) * 6378137.0, np.log(np.tan(np.pi / 4 + np.radians(y) / 2)) * 6378137.0), g)
+    feats = []
+    for uf in UF[nome]:
+        f = fetch(f"https://raw.githubusercontent.com/tbrugz/geodata-br/master/geojson/geojs-{uf}-mun.json", f"mun_{uf}.json")
+        feats += json.loads(f.read_text(encoding="utf-8", errors="replace"))["features"]
+    nomes = municipio or ["Cidreira", "Tramandaí", "Imbé", "Osório", "Xangri-lá", "Capão da Canoa", "Terra de Areia", "Arroio do Sal"]
+    zona = unary_union([make_valid(shape(f["geometry"])) for f in feats if f["properties"]["name"] in nomes])
+    dentro = rasterize([mapping(proj(zona))], out_shape=dem.shape, transform=tr).astype(bool)
+    if faixa_km:  # só os primeiros quilômetros a partir do mar
+        mar = (dem <= 0) & np.isin(lc, [0, 80])
+        lab, _ = ndimage.label(mar)
+        mar = lab == np.bincount(lab[mar]).argmax()
+        lat = (bbox[1] + bbox[3]) / 2
+        dentro &= ndimage.distance_transform_edt(~mar) * res * math.cos(math.radians(lat)) <= faixa_km * 1000
+    cls = np.where(lc == 60, 1, np.where(lc == 50, 2, 0)) * dentro
+    ha = lambda k: int(round(float((cls == k).sum()) * (res * math.cos(math.radians((bbox[1] + bbox[3]) / 2))) ** 2 / 1e4, -1))
+    a = np.dstack([np.array([[0, 0, 0], rgb("#d98a00"), rgb("#b4232a")], float)[cls], np.where(cls > 0, 255, 0)]).astype(np.uint8)
+    d = OUT / nome
+    (d / "calc").mkdir(exist_ok=True)
+    Image.fromarray(a, "RGBA").save(d / "calc" / "areia.webp", "WEBP", quality=88)
+    w, s = lonlat(ext[0], ext[1]); e, n = lonlat(ext[2], ext[3])
+    onde = "nos 3 km junto ao mar" if faixa_km else "no município"
+    camada = {"nome": "Areia exposta e área construída", "img": "calc/areia.webp",
+              "legenda": [["#d98a00", "Areia e solo exposto"], ["#b4232a", "Área construída"]],
+              "achado": [f"{ha(1):,}".replace(",", ".") + " ha", f"de areia ou solo exposto {onde}" + (", contra " + f"{ha(2):,}".replace(",", ".") + " ha construídos" if faixa_km else "")],
+              "como": "Classes de solo exposto e área construída do ESA WorldCover 2021."}
+    (d / "calc.json").write_text(json.dumps({"bounds": [[s, w], [n, e]], "camadas": {"areia": camada}}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def main():
+    areia("litoral", faixa_km=3)
+    areia("viana", municipio=["Manoel Viana"])
     for nome in PROJETOS:
         print(nome)
         a = Area(nome)

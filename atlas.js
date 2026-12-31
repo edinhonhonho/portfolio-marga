@@ -23,6 +23,7 @@
   };
   const path = (area, file) => `assets/data/${area}/${file}`;
   const COM_BACIA = ['macae', 'uvas', 'joinville'];
+  const COM_CALC = [...COM_BACIA, 'litoral', 'viana'];
 
   let grupo, current, data, tema, passo = 0, token = 0, timer = null;
   let temaLayer, baseLayer, vectorLayers = {};
@@ -31,6 +32,9 @@
   const etiqueta = (onde, texto, classe) => L.marker(onde, { interactive: false, keyboard: false, icon: L.divIcon({ className: classe, html: esc(texto), iconSize: null }) });
 
   function vector(key, gj, area) {
+    if (key === 'postos') {
+      return L.layerGroup(gj.map(([lat, lon, nome]) => L.circleMarker([lat, lon], { radius: 4.5, color: '#fff', weight: 2, fillColor: '#14201a', fillOpacity: 1 }).bindTooltip(nome)));
+    }
     if (key === 'drenagem') {
       return L.geoJSON(gj, { interactive: false, style: f => ({ color: '#0d62ab', weight: 0.1 + f.properties.o * (narrow() ? 0.25 : 0.4), opacity: 0.8 }) });
     }
@@ -56,7 +60,7 @@
   function drawVectors() {
     for (const l of Object.values(vectorLayers)) map.removeLayer(l);
     vectorLayers = {};
-    for (const key of ['municipios', 'curvas', 'drenagem', 'bacia']) {
+    for (const key of ['municipios', 'curvas', 'drenagem', 'bacia', 'postos']) {
       if (!active.has(key) || !data.vetores[key]) continue;
       vectorLayers[key] = vector(key, data.vetores[key], current.area).addTo(map);
     }
@@ -80,11 +84,21 @@
   }
 
   function desenha() {
-    const vis = tema === 'banco';
+    const vis = tema === 'banco' || tema === 'fluxo';
+    document.querySelector('.board').classList.toggle('sem-mapa', tema === 'fluxo');
+    achado();
     $('sheet').hidden = !vis;
     $('vectors').hidden = vis;
     if (temaLayer) { map.removeLayer(temaLayer); temaLayer = null; }
     for (const b of $('temas').children) b.setAttribute('aria-checked', b.dataset.k === tema);
+    if (tema === 'fluxo') {
+      $('passos').hidden = true;
+      $('legend').innerHTML = '';
+      $('como').textContent = '';
+      $('sheet').innerHTML = `<ol class="fluxo">${current.fluxo.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join('')}</ol>
+        <p class="aviso">Os dados das comunidades são do projeto e não são publicados aqui.</p>`;
+      return;
+    }
     if (vis) {
       const tabela = (n, tipo) => `<li><i class="${tipo}"></i>${esc(n)}</li>`;
       $('sheet').innerHTML = `<div class="db"><p><i class="vetor"></i>vetor <i class="raster"></i>raster</p><div>${current.banco.map(([nome, vet, ras]) =>
@@ -122,13 +136,35 @@
     $('como').textContent = t.como;
   }
 
+  // o número que resume a camada na tela
+  function achado() {
+    const el = $('achado');
+    el.hidden = true;
+    if (tema === 'banco' || tema === 'fluxo') return;
+    const t = camada(tema), virg = v => num(v) + '%';
+    const soma = (i, j) => Math.round(t.legenda.slice(i, j).reduce((s, l) => s + l[2], 0) * 10) / 10;
+    let a = t.achado;
+    if (tema === 'app_uso') a = [virg(t.legenda[1][2]), 'das APPs estão sob campo, pastagem, lavoura ou construção'];
+    if (tema === 'app') a = [virg(soma(0)), 'da bacia cai em APP de margem, nascente, represa ou encosta'];
+    if (tema === 'erosao') { const p = t.passos[passo]; a = [p.nota.split(' ')[0], `da bacia em potencial alto ou muito alto ${passo ? 'em ' + p.rotulo.toLowerCase() : 'na média do ano'}`]; }
+    if (tema === 'chuva') { const p = t.passos[passo]; a = [`${num(p.valor)} mm`, `por mês na média da região, ${passo ? 'no período: ' + p.rotulo.toLowerCase() : 'ao longo do ano'}`]; }
+    if (tema === 'decl') a = [virg(soma(3)), 'da área tem declividade acima de 20%'];
+    if (tema === 'hips') a = [`${t.extremos[0]} a ${t.extremos[1]}`, 'de desnível dentro da área'];
+    if (tema === 'uso') a = [virg(t.legenda[0][2]), `em ${t.legenda[0][1].toLowerCase()}`];
+    if (tema === 'muni') a = [virg(t.legenda[0][2]), `da área está em ${t.legenda[0][1]}`];
+    if (!a) return;
+    el.innerHTML = `<b>${esc(a[0])}</b><span>${esc(a[1])}</span>`;
+    el.hidden = false;
+  }
+
   function painel() {
     const c = current;
     const itens = c.temas.map(k => [k, camada(k).nome]);
     if (c.banco) itens.push(['banco', 'Organização do banco de dados']);
+    if (c.fluxo) itens.push(['fluxo', 'Etapas do diagnóstico']);
     $('temas').innerHTML = itens.map(([k, n]) => `<button type="button" role="radio" data-k="${k}" aria-checked="false">${esc(n)}</button>`).join('');
     const m = data.meta;
-    const nomes = { bacia: c.area === 'macae' ? 'Limite da RH VIII' : c.area === 'joinville' ? 'Bacias do Cubatão e do Piraí' : 'Limite da bacia', drenagem: 'Drenagem', municipios: 'Divisas municipais', curvas: `Curvas de ${m.curva} m` };
+    const nomes = { bacia: c.area === 'macae' ? 'Limite da RH VIII' : c.area === 'joinville' ? 'Bacias do Cubatão e do Piraí' : 'Limite da bacia', drenagem: 'Drenagem', municipios: 'Divisas municipais', curvas: `Curvas de ${m.curva} m`, postos: 'Postos pluviométricos' };
     $('vectors').innerHTML = '<span>Sobrepor</span>' + Object.keys(nomes).filter(k => data.vetores[k]).map(k =>
       `<label><input type="checkbox" value="${k}"${active.has(k) ? ' checked' : ''}>${nomes[k]}</label>`).join('');
   }
@@ -152,7 +188,7 @@
     const mine = ++token;
     mark(c);
     const keys = ['drenagem', 'curvas', 'municipios', 'bacia'];
-    const [meta, calc, ...gjs] = await Promise.all([getJSON(path(c.area, 'meta.json')), COM_BACIA.includes(c.area) ? getJSON(path(c.area, 'calc.json')) : null,
+    const [meta, calc, ...gjs] = await Promise.all([getJSON(path(c.area, 'meta.json')), COM_CALC.includes(c.area) ? getJSON(path(c.area, 'calc.json')) : null,
       ...keys.map(k => (k === 'bacia' && !COM_BACIA.includes(c.area) ? null : getJSON(path(c.area, `${k}.json`))))]);
     if (mine !== token) return;
     if (!meta) {
@@ -163,7 +199,8 @@
     const sameArea = current && current.area === c.area;
     current = c;
     data = { meta, calc, vetores: Object.fromEntries(keys.map((k, i) => [k, gjs[i]])) };
-    tema = c.temas[0] || 'banco';
+    data.vetores.postos = calc && calc.camadas.postos && c.id === 'macae-clima' ? calc.camadas.postos.pontos : null;
+    tema = c.temas[0] || (c.fluxo ? 'fluxo' : 'banco');
     passo = 0;
     active.clear();
     c.vetores.forEach(k => active.add(k));
@@ -172,7 +209,8 @@
     baseLayer = L.imageOverlay(path(c.area, 'sombra.webp'), meta.bounds, { pane: 'base', alt: '' }).addTo(map);
     map.setMinZoom(0);
     const bacia = data.vetores.bacia;
-    const alvo = bacia ? L.geoJSON(bacia).getBounds() : L.latLngBounds(c.foco || meta.bounds);
+    const viana = c.area === 'viana' ? [[-29.66, -55.72], [-29.34, -55.26]] : null;
+    const alvo = bacia ? L.geoJSON(bacia).getBounds() : L.latLngBounds(c.foco || viana || meta.bounds);
     const zoom = map.getBoundsZoom(alvo, false, L.point(24, 24));
     if (animate && !calm && sameArea) map.flyTo(alvo.getCenter(), zoom, { duration: 0.8 });
     else map.setView(alvo.getCenter(), zoom, { animate: false });
@@ -189,10 +227,13 @@
     if (c.grupo !== grupo) {
       grupo = c.grupo;
       $('layers').innerHTML = CAMADAS.filter(x => x.grupo === grupo).map(x =>
-        `<button type="button" role="option" data-id="${x.id}">${esc(x.titulo)}</button>`).join('');
+        `<button type="button" role="option" data-id="${x.id}"><b>${esc(x.titulo)}</b><span>${esc(x.mostra)}</span></button>`).join('');
       for (const b of $('filters').children) b.setAttribute('aria-pressed', b.dataset.g === grupo);
     }
-    for (const b of $('layers').children) b.setAttribute('aria-selected', b.dataset.id === c.id);
+    for (const b of $('layers').children) {
+      b.setAttribute('aria-selected', b.dataset.id === c.id);
+      if (b.dataset.id === c.id) $('layers').scrollLeft = b.offsetLeft - $('layers').offsetLeft;
+    }
   }
 
   $('filters').innerHTML = GRUPOS.map(g =>
