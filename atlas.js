@@ -1,8 +1,5 @@
-// Atlas interativo: seletor de camadas, mapa e painel explicativo.
+// Atlas interativo: categoria, produto, camadas calculadas no mapa e ficha do projeto.
 (function () {
-  const BASES = { relevo: 'Relevo', uso: 'Uso do solo', declividade: 'Declividade', sombra: 'Sombreado' };
-  const VETORES = { drenagem: 'Drenagem', curvas: 'Curvas', municipios: 'Municípios', bacia: 'Bacia' };
-  const SLOPE = [['0–3 %', '#f5f3e0'], ['3–8 %', '#cde0a0'], ['8–20 %', '#f0d66c'], ['20–45 %', '#e59442'], ['45–75 %', '#bc4832'], ['> 75 %', '#70222d']];
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const $ = id => document.getElementById(id);
@@ -10,58 +7,46 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = v => v.toLocaleString('pt-BR');
 
-  const map = L.map('map', { zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: false, preferCanvas: true, attributionControl: true, zoomControl: false });
-  L.control.zoom({ position: 'topright' }).addTo(map);
+  const map = L.map('map', { zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: false, preferCanvas: true });
   map.attributionControl.setPrefix(false);
-  map.attributionControl.addAttribution('ESA WorldCover 2021 (CC BY 4.0) · SRTM/Terrain Tiles · IBGE');
+  map.attributionControl.addAttribution('ESA WorldCover 2021 (CC BY 4.0) · SRTM/Terrain Tiles · IBGE · ANA');
   L.control.scale({ imperial: false }).addTo(map);
   map.createPane('base').style.zIndex = 200;
-  map.createPane('compare').style.zIndex = 250;
+  map.createPane('tema').style.zIndex = 250;
   map.on('click', () => map.scrollWheelZoom.enable());
-  map.on('mouseout', () => { map.scrollWheelZoom.disable(); $('coords').textContent = ''; });
-  map.on('mousemove', e => {
-    const dms = (v, p, n) => {
-      const a = Math.abs(v), d = Math.floor(a), m = Math.floor((a - d) * 60), s = Math.round(((a - d) * 60 - m) * 60) % 60;
-      return `${d}°${String(m).padStart(2, '0')}′${String(s).padStart(2, '0')}″ ${v >= 0 ? p : n}`;
-    };
-    $('coords').textContent = `${dms(e.latlng.lat, 'N', 'S')}  ${dms(e.latlng.lng, 'L', 'O')}`;
-  });
+  map.on('mouseout', () => map.scrollWheelZoom.disable());
 
   const cache = new Map();
   const getJSON = url => {
-    if (!cache.has(url)) {
-      cache.set(url, fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null));
-    }
+    if (!cache.has(url)) cache.set(url, fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null));
     return cache.get(url);
   };
-
-  let grupo, current, data, base, compareOn = false, split = 0.5, token = 0;
-  let baseLayer, topLayer, moldura, vectorLayers = {};
-  const active = new Set();
-
   const path = (area, file) => `assets/data/${area}/${file}`;
+  const COM_BACIA = ['macae', 'uvas', 'joinville'];
+
+  let grupo, current, data, tema, passo = 0, token = 0, timer = null;
+  let temaLayer, baseLayer, vectorLayers = {};
+  const active = new Set();
 
   const etiqueta = (onde, texto, classe) => L.marker(onde, { interactive: false, keyboard: false, icon: L.divIcon({ className: classe, html: esc(texto), iconSize: null }) });
 
   function vector(key, gj, area) {
     if (key === 'drenagem') {
-      return L.geoJSON(gj, { interactive: false, style: f => ({ color: '#0d62ab', weight: 0.2 + f.properties.o * (narrow() ? 0.35 : 0.55), opacity: 0.95 }) });
+      return L.geoJSON(gj, { interactive: false, style: f => ({ color: '#0d62ab', weight: 0.1 + f.properties.o * (narrow() ? 0.25 : 0.4), opacity: 0.8 }) });
     }
     if (key === 'curvas') {
-      return L.geoJSON(gj, { interactive: false, style: f => ({ color: '#a58c6f', weight: f.properties.m ? 0.8 : 0.3, opacity: 0.55 }) });
+      return L.geoJSON(gj, { interactive: false, style: f => ({ color: '#8a6f52', weight: f.properties.m ? 0.8 : 0.3, opacity: 0.6 }) });
     }
     if (key === 'bacia') {
-      const g = L.layerGroup([
-        L.geoJSON(gj, { interactive: false, style: { color: '#fff', weight: 7, fill: false } }),
-        L.geoJSON(gj, { interactive: false, style: { color: '#007d0c', weight: 3.5, fillColor: '#2fa93b', fillOpacity: 0.14 } }),
+      return L.layerGroup([
+        L.geoJSON(gj, { interactive: false, style: { color: '#fff', weight: 6, fill: false } }),
+        L.geoJSON(gj, { interactive: false, style: { color: '#04540a', weight: 2.5, fill: false } }),
       ]);
-      for (const f of gj.features || []) g.addLayer(etiqueta(f.properties.rotulo, `Bacia do ${f.properties.nome}`, 'mun-label bacia'));
-      return g;
     }
-    const group = L.layerGroup([L.geoJSON(gj, { interactive: false, style: { color: area === 'rs' ? '#7d877f' : '#39433c', weight: area === 'rs' ? 0.5 : 1.3, dashArray: area === 'rs' ? null : '5 4', fill: false } })]);
+    const group = L.layerGroup([L.geoJSON(gj, { interactive: false, style: { color: '#39433c', weight: area === 'rs' ? 0.5 : 1.1, dashArray: area === 'rs' ? null : '5 4', fill: false } })]);
     for (const f of gj.features) {
       const destaque = (current.destaque || []).includes(f.properties.nome);
-      if (area === 'rs' || !(destaque || ((current.rotulos || f.properties.grande) && !narrow()))) continue;
+      if (area === 'rs' || tema === 'muni' || !(destaque || (f.properties.grande && !narrow()))) continue;
       group.addLayer(etiqueta(f.properties.rotulo, f.properties.nome, destaque ? 'mun-label hi' : 'mun-label'));
     }
     return group;
@@ -69,105 +54,96 @@
 
   // Ordem de desenho fixa, qualquer que seja a ordem dos cliques
   function drawVectors() {
+    for (const l of Object.values(vectorLayers)) map.removeLayer(l);
+    vectorLayers = {};
     for (const key of ['municipios', 'curvas', 'drenagem', 'bacia']) {
-      const layer = vectorLayers[key];
-      if (!layer) continue;
-      map.removeLayer(layer);
-      if (active.has(key)) layer.addTo(map);
+      if (!active.has(key) || !data.vetores[key]) continue;
+      vectorLayers[key] = vector(key, data.vetores[key], current.area).addTo(map);
     }
   }
 
-  function setBase() {
-    if (baseLayer) map.removeLayer(baseLayer);
-    if (topLayer) map.removeLayer(topLayer);
-    topLayer = null;
-    const b = data.meta.bounds;
-    map.getContainer().dataset.base = compareOn ? 'relevo' : base;
-    baseLayer = L.imageOverlay(path(current.area, `${compareOn ? 'relevo' : base}.webp`), b, { pane: 'base', alt: '' }).addTo(map);
-    if (compareOn) {
-      topLayer = L.imageOverlay(path(current.area, 'uso.webp'), b, { pane: 'compare', alt: '' }).addTo(map);
-      topLayer.on('load', clip);
+  // camada calculada do arquivo calc.json ou, nas áreas sem cálculo, uma das bases gerais
+  function camada(k) {
+    if (data.calc && data.calc.camadas[k]) return data.calc.camadas[k];
+    const m = data.meta;
+    return {
+      uso: { nome: 'Uso e cobertura do solo', base: 'uso', legenda: m.uso.map(u => [u.cor, u.nome, u.pct]), como: 'ESA WorldCover 2021, pixel de 10 m.' },
+      declividade: { nome: 'Declividade', base: 'declividade', legenda: [['#f5f3e0', '0 a 3%'], ['#cde0a0', '3 a 8%'], ['#f0d66c', '8 a 20%'], ['#e59442', '20 a 45%'], ['#bc4832', '45 a 75%'], ['#70222d', 'acima de 75%']], como: 'Inclinação calculada no modelo digital de terreno.' },
+      relevo: { nome: 'Hipsometria', base: 'relevo', rampa: ['#2f7d4a', '#7fae57', '#d9d27a', '#d99f52', '#a4673f', '#8c7466', '#f1ece4'], extremos: [`${num(m.hyps[0])} m`, `${num(m.hyps[1])} m`], como: 'Altitude do modelo digital de terreno (SRTM).' },
+      sombra: { nome: 'Relevo sombreado', base: 'sombra', como: 'Sombreamento do modelo digital de terreno (SRTM).' },
+    }[k];
+  }
+
+  function parar() {
+    clearInterval(timer);
+    timer = null;
+  }
+
+  function desenha() {
+    const vis = tema === 'banco';
+    $('sheet').hidden = !vis;
+    $('vectors').hidden = vis;
+    if (temaLayer) { map.removeLayer(temaLayer); temaLayer = null; }
+    for (const b of $('temas').children) b.setAttribute('aria-checked', b.dataset.k === tema);
+    if (vis) {
+      const tabela = (n, tipo) => `<li><i class="${tipo}"></i>${esc(n)}</li>`;
+      $('sheet').innerHTML = `<div class="db"><p><i class="vetor"></i>vetor <i class="raster"></i>raster</p><div>${current.banco.map(([nome, vet, ras]) =>
+        `<section><h4>${esc(nome)}<small>${vet.length + ras.length}</small></h4><ul>${vet.map(n => tabela(n, 'vetor')).join('')}${ras.map(n => tabela(n, 'raster')).join('')}</ul></section>`).join('')}</div></div>`;
+      $('sheet').scrollTop = 0;
+      $('passos').hidden = true;
+      $('legend').innerHTML = '';
+      $('como').textContent = 'Nomes das camadas organizadas no banco de dados do projeto.';
+      return;
     }
-    // moldura da folha do mapa
-    if (moldura) map.removeLayer(moldura);
-    moldura = L.rectangle(b, { interactive: false, color: '#fff', weight: 6, fill: false }).addTo(map);
-    $('swipe').hidden = $('tag-left').hidden = $('tag-right').hidden = !compareOn;
-    $('tag-left').textContent = BASES.relevo;
-    $('tag-right').textContent = BASES.uso;
-    clip();
+    const t = camada(tema), p = t.passos && t.passos[passo], b = data.meta.bounds;
+    if (p) temaLayer = L.imageOverlay(path(current.area, p.img), data.calc.bounds, { pane: 'tema', alt: '', opacity: 0.92 });
+    else if (t.img) temaLayer = L.imageOverlay(path(current.area, t.img), data.calc.bounds, { pane: 'tema', alt: '', opacity: 0.92 });
+    else if (t.base && t.base !== 'sombra') temaLayer = L.imageOverlay(path(current.area, `${t.base}.webp`), b, { pane: 'tema', alt: '', opacity: 0.85 });
+    else if (t.geo) {
+      temaLayer = L.layerGroup([L.geoJSON(t.geo, { interactive: false, style: f => ({ color: '#fff', weight: 1.5, fillColor: f.properties.cor, fillOpacity: 0.88 }) })]);
+      if (!narrow()) for (const f of t.geo.features.filter(f => f.properties.pct >= 2)) temaLayer.addLayer(etiqueta(f.properties.rotulo, f.properties.nome, 'mun-label'));
+    } else if (t.pontos) {
+      temaLayer = L.layerGroup(t.pontos.map(([lat, lon, nome]) => L.circleMarker([lat, lon], { radius: 5, color: '#fff', weight: 2, fillColor: '#14201a', fillOpacity: 1 }).bindTooltip(nome)));
+    }
+    if (temaLayer) temaLayer.addTo(map);
+
+    $('passos').hidden = !p;
+    if (p) {
+      const max = Math.max(...t.passos.map(x => x.valor));
+      $('passos').innerHTML = `<div class="meses n${t.passos.length}">${t.passos.map((x, i) =>
+        `<button type="button" data-i="${i}" aria-pressed="${i === passo}"><i style="height:${Math.max(2, Math.round((x.valor / max) * 22))}px"></i>${x.rotulo}</button>`).join('')}</div>
+        <p><b>${esc(p.rotulo)}</b> · ${num(p.valor)} ${esc(t.unidade)}${p.nota ? `<br>${esc(p.nota)}` : ''}</p>
+        ${t.passos.length > 6 ? `<button type="button" class="play">${timer ? 'Parar' : 'Animar os meses'}</button>` : ''}`;
+    }
+    const linha = ([cor, nome, pct]) => `<span class="key"><span class="sw" style="background:${cor}"></span>${esc(nome)}${pct === undefined ? '' : `<em>${num(pct)}%</em>`}</span>`;
+    $('legend').innerHTML = t.rampa
+      ? `<span class="ramp" style="background:linear-gradient(90deg, ${t.rampa.join(', ')})"></span><span class="ends"><em>${t.extremos[0]}</em><em>${t.extremos[1]}</em></span>`
+      : (t.legenda || []).filter(l => l[2] === undefined || l[2] > 0).map(linha).join('');
+    $('como').textContent = t.como;
   }
 
-  function clip() {
-    const x = map.getSize().x * split;
-    $('swipe').style.left = `${x}px`;
-    const el = topLayer && topLayer.getElement();
-    if (!el || !data) return;
-    const left = map.latLngToContainerPoint(L.latLngBounds(data.meta.bounds).getNorthWest()).x;
-    el.style.clipPath = `inset(0 0 0 ${Math.max(0, x - left)}px)`;
-  }
-  map.on('move zoom zoomend moveend resize viewreset', clip);
-
-  const handle = $('swipe').firstElementChild;
-  const setSplit = v => { split = Math.min(0.98, Math.max(0.02, v)); clip(); };
-  handle.addEventListener('pointerdown', e => {
-    handle.setPointerCapture(e.pointerId);
-    const move = ev => {
-      const r = map.getContainer().getBoundingClientRect();
-      setSplit((ev.clientX - r.left) / r.width);
-    };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', () => handle.removeEventListener('pointermove', move), { once: true });
-  });
-  handle.addEventListener('keydown', e => {
-    if (e.key === 'ArrowLeft') setSplit(split - 0.05);
-    if (e.key === 'ArrowRight') setSplit(split + 0.05);
-  });
-
-  function toolbar() {
-    $('bases').innerHTML = Object.entries(BASES).map(([k, n]) =>
-      `<button type="button" data-k="${k}" aria-pressed="${!compareOn && k === base}">${n}</button>`).join('');
-    $('vectors').innerHTML = Object.entries(VETORES).filter(([k]) => vectorLayers[k]).map(([k, n]) =>
-      `<button type="button" data-k="${k}" aria-pressed="${active.has(k)}">${n}</button>`).join('');
-    $('compare').setAttribute('aria-pressed', compareOn);
-  }
-
-  function legend() {
-    const m = data.meta, items = [];
-    const key = (cor, nome, cls = 'sw') => `<span class="key"><span class="${cls}" style="background:${cor}"></span>${nome}</span>`;
-    const show = compareOn ? ['relevo', 'uso'] : [base];
-    if (show.includes('relevo')) items.push(`<span class="key"><em>${num(m.hyps[0])} m</em><span class="ramp"></span><em>${num(m.hyps[1])} m</em></span>`);
-    if (show.includes('uso')) items.push(...m.uso.map(u => key(u.cor, u.nome)));
-    if (show.includes('declividade')) items.push(...SLOPE.map(([n, c]) => key(c, n)));
-    if (active.has('drenagem')) items.push(key('#0d62ab', `Drenagem derivada do relevo (a partir de ${num(m.limiarDrenagem)} km²)`, 'line'));
-    if (active.has('curvas')) items.push(key('#a58c6f', `Curvas de ${m.curva} m`, 'line'));
-    if (active.has('bacia')) items.push(key('#007d0c', `${current.area === 'macae' ? 'Limite da RH VIII' : current.area === 'joinville' ? 'Bacias do Cubatão e do Piraí, pelo relevo' : 'Bacia delimitada pelo relevo'}: ${num(m.areaBacia)} km²`, 'line'));
-    if (active.has('municipios')) items.push(key('#39433c', 'Limites municipais', 'line'));
-    $('legend').innerHTML = items.join('');
+  function painel() {
+    const c = current;
+    const itens = c.temas.map(k => [k, camada(k).nome]);
+    if (c.banco) itens.push(['banco', 'Organização do banco de dados']);
+    $('temas').innerHTML = itens.map(([k, n]) => `<button type="button" role="radio" data-k="${k}" aria-checked="false">${esc(n)}</button>`).join('');
+    const m = data.meta;
+    const nomes = { bacia: c.area === 'macae' ? 'Limite da RH VIII' : c.area === 'joinville' ? 'Bacias do Cubatão e do Piraí' : 'Limite da bacia', drenagem: 'Drenagem', municipios: 'Divisas municipais', curvas: `Curvas de ${m.curva} m` };
+    $('vectors').innerHTML = '<span>Sobrepor</span>' + Object.keys(nomes).filter(k => data.vetores[k]).map(k =>
+      `<label><input type="checkbox" value="${k}"${active.has(k) ? ' checked' : ''}>${nomes[k]}</label>`).join('');
   }
 
   function info() {
-    const c = current, m = data.meta, el = $('info');
-    const zona = m.areaBacia ? 'na área delimitada' : 'no recorte do mapa';
-    const stats = c.base === 'uso'
-      ? `<div class="stats"><p>Cobertura do solo ${zona} em 2021 (ESA WorldCover): ${m.uso.slice(0, 4).map(u => `${u.nome.toLowerCase()} ${num(u.pct)}%`).join(', ')}.</p>
-           <div class="bar">${m.uso.map(u => `<span title="${u.nome}: ${num(u.pct)}%" style="width:${u.pct}%;background:${u.cor}"></span>`).join('')}</div></div>`
-      : '';
-    el.innerHTML = `
-      <p class="kind">${esc(c.periodo)}</p>
-      <h3>${esc(c.titulo)}</h3>
-      <p class="project">${esc(c.projeto)}</p>
+    const c = current;
+    $('info').innerHTML = `
+      <header><p class="kind">${esc(c.periodo)}</p><h3>${esc(c.titulo)}</h3><p class="project">${esc(c.projeto)}</p>
+        <ul class="chips">${c.ferramentas.map(f => `<li>${esc(f)}</li>`).join('')}</ul></header>
       <div class="cols">
         <div><h4>O que é</h4><p>${esc(c.oque)}</p></div>
         <div><h4>O que foi feito</h4><p>${esc(c.feito)}</p></div>
         <div><h4>Como foi feito</h4><ol>${c.como.map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>
       </div>
-      <ul class="chips">${c.ferramentas.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
-      ${c.nota ? `<p class="note">${esc(c.nota)}</p>` : ''}
-      ${stats}`;
-    el.scrollTop = 0;
-    el.classList.remove('enter');
-    void el.offsetWidth;
-    el.classList.add('enter');
+      ${c.nota ? `<p class="note">${esc(c.nota)}</p>` : ''}`;
   }
 
   async function select(id, animate) {
@@ -175,77 +151,45 @@
     if (!c) return;
     const mine = ++token;
     mark(c);
-    const keys = Object.keys(VETORES);
-    const [meta, ...gjs] = await Promise.all([getJSON(path(c.area, 'meta.json')),
-      ...keys.map(k => (k === 'bacia' && !['macae', 'uvas', 'joinville'].includes(c.area) ? null : getJSON(path(c.area, `${k}.json`))))]);
+    const keys = ['drenagem', 'curvas', 'municipios', 'bacia'];
+    const [meta, calc, ...gjs] = await Promise.all([getJSON(path(c.area, 'meta.json')), COM_BACIA.includes(c.area) ? getJSON(path(c.area, 'calc.json')) : null,
+      ...keys.map(k => (k === 'bacia' && !COM_BACIA.includes(c.area) ? null : getJSON(path(c.area, `${k}.json`))))]);
     if (mine !== token) return;
     if (!meta) {
-      $('info').innerHTML = '<p>Não foi possível carregar esta camada. Abra o site por um servidor local ou publicado, não direto do arquivo.</p>';
+      $('info').innerHTML = '<p>Não foi possível carregar este produto. Abra o site por um servidor local ou publicado, não direto do arquivo.</p>';
       return;
     }
+    parar();
     const sameArea = current && current.area === c.area;
     current = c;
-    data = { meta };
-    base = c.base;
-    for (const l of Object.values(vectorLayers)) map.removeLayer(l);
-    vectorLayers = {};
-    keys.forEach((k, i) => { if (gjs[i]) vectorLayers[k] = vector(k, gjs[i], c.area); });
+    data = { meta, calc, vetores: Object.fromEntries(keys.map((k, i) => [k, gjs[i]])) };
+    tema = c.temas[0] || 'banco';
+    passo = 0;
     active.clear();
-    c.vetores.forEach(k => vectorLayers[k] && active.add(k));
+    c.vetores.forEach(k => active.add(k));
 
-    map.setMaxBounds(null);
+    if (baseLayer) map.removeLayer(baseLayer);
+    baseLayer = L.imageOverlay(path(c.area, 'sombra.webp'), meta.bounds, { pane: 'base', alt: '' }).addTo(map);
     map.setMinZoom(0);
-    const full = L.latLngBounds(meta.bounds);
-    // enquadra a área de interesse no espaço que os painéis deixam livre
-    const target = vectorLayers.bacia ? L.featureGroup(vectorLayers.bacia.getLayers().filter(l => l.getBounds)).getBounds() : c.foco ? L.latLngBounds(c.foco) : full;
-    const largo = window.innerWidth > 1000;
-    const [tl, br] = largo ? [L.point(300, 70), L.point(390, window.innerWidth < 1280 ? 290 : 170)] : [L.point(10, 10), L.point(10, 10)];
-    const zoom = map.getBoundsZoom(target, false, tl.add(br));
-    const center = map.unproject(map.project(target.getCenter(), zoom).add(br.subtract(tl).divideBy(2)), zoom);
-    if (animate && !calm && sameArea) map.flyTo(center, zoom, { duration: 0.8 });
-    else map.setView(center, zoom, { animate: false });
+    const bacia = data.vetores.bacia;
+    const alvo = bacia ? L.geoJSON(bacia).getBounds() : L.latLngBounds(c.foco || meta.bounds);
+    const zoom = map.getBoundsZoom(alvo, false, L.point(24, 24));
+    if (animate && !calm && sameArea) map.flyTo(alvo.getCenter(), zoom, { duration: 0.8 });
+    else map.setView(alvo.getCenter(), zoom, { animate: false });
     map.setMinZoom(zoom - 1.5);
 
-    setBase();
+    painel();
+    desenha();
     drawVectors();
-    toolbar();
-    legend();
     info();
-    views();
   }
 
-  // o palco alterna entre o mapa interativo e a organização dos dados
-  const VISTAS = { interativo: 'Mapa interativo', banco: 'Banco de dados' };
-
-  function views() {
-    $('views').hidden = !current.banco;
-    $('views').innerHTML = Object.entries(VISTAS).map(([k, n]) => `<button type="button" data-v="${k}">${n}</button>`).join('');
-    show('interativo');
-  }
-
-  function show(v) {
-    for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.v === v);
-    $('sheet').hidden = v === 'interativo';
-    $('map-tools').hidden = v !== 'interativo';
-    if (v === 'banco') {
-      const tabela = (n, tipo) => `<li><i class="${tipo}"></i>${esc(n)}</li>`;
-      $('sheet').innerHTML = `<div class="db"><p><i class="vetor"></i>vetor <i class="raster"></i>raster</p><div>${current.banco.map(([nome, vet, ras]) =>
-        `<section><h4>${esc(nome)}<small>${vet.length + ras.length}</small></h4><ul>${vet.map(n => tabela(n, 'vetor')).join('')}${ras.map(n => tabela(n, 'raster')).join('')}</ul></section>`).join('')}</div></div>`;
-      $('sheet').scrollTop = 0;
-    } else map.invalidateSize();
-  }
-
-  $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
-
-  // mostra as camadas do tema e marca a escolhida
+  // mostra os produtos da categoria e marca o escolhido
   function mark(c) {
     if (c.grupo !== grupo) {
       grupo = c.grupo;
       $('layers').innerHTML = CAMADAS.filter(x => x.grupo === grupo).map(x =>
-        `<button type="button" role="option" class="layer" data-id="${x.id}">
-           <img loading="lazy" src="${path(x.area, `mini_${x.base === 'sombra' ? 'relevo' : x.base}.webp`)}" alt=""><b>${esc(x.titulo)}</b></button>`).join('');
-      $('layers').scrollLeft = 0;
-      $('layers').scrollTop = 0;
+        `<button type="button" role="option" data-id="${x.id}">${esc(x.titulo)}</button>`).join('');
       for (const b of $('filters').children) b.setAttribute('aria-pressed', b.dataset.g === grupo);
     }
     for (const b of $('layers').children) b.setAttribute('aria-selected', b.dataset.id === c.id);
@@ -259,25 +203,33 @@
     if (b && b.dataset.g !== grupo) select(CAMADAS.find(c => c.grupo === b.dataset.g).id, true);
   });
   $('layers').addEventListener('click', e => {
-    const b = e.target.closest('.layer');
+    const b = e.target.closest('button');
     if (b) select(b.dataset.id, true);
   });
-  $('bases').addEventListener('click', e => {
+  $('temas').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    compareOn = false;
-    base = b.dataset.k;
-    setBase(); toolbar(); legend();
+    parar();
+    tema = b.dataset.k;
+    passo = 0;
+    desenha();
+    drawVectors();
   });
-  $('vectors').addEventListener('click', e => {
+  $('passos').addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    active.has(b.dataset.k) ? active.delete(b.dataset.k) : active.add(b.dataset.k);
-    drawVectors(); toolbar(); legend();
+    if (b.classList.contains('play')) {
+      if (timer) parar();
+      else timer = setInterval(() => { passo = (passo % 12) + 1; desenha(); }, 900);
+    } else {
+      parar();
+      passo = Number(b.dataset.i);
+    }
+    desenha();
   });
-  $('compare').addEventListener('click', () => {
-    compareOn = !compareOn;
-    setBase(); toolbar(); legend();
+  $('vectors').addEventListener('change', e => {
+    e.target.checked ? active.add(e.target.value) : active.delete(e.target.value);
+    drawVectors();
   });
   window.abrirCamada = id => select(id, true);
   map.setView([-22.3, -42.1], 9);

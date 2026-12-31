@@ -1,19 +1,5 @@
-// Ferramentas: liga cada linha às camadas do atlas. Contato: mapa de localização.
+// Contato: mapa de localização.
 (function () {
-  for (const row of document.querySelectorAll('.attr tbody tr')) {
-    const cell = row.lastElementChild;
-    for (const c of window.CAMADAS.filter(c => c.ferramentas.includes(row.dataset.tool)).slice(0, 4)) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = c.titulo;
-      b.addEventListener('click', () => {
-        window.abrirCamada(c.id);
-        document.getElementById('atlas').scrollIntoView();
-      });
-      cell.append(b);
-    }
-  }
-
   const svg = document.getElementById('locator');
   fetch('assets/data/rs/contorno.json').then(r => r.json()).then(aneis => {
     const k = Math.cos((30 * Math.PI) / 180);

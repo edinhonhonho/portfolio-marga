@@ -20,6 +20,7 @@ from rasterio.transform import from_bounds
 from rasterio.vrt import WarpedVRT
 from shapely.geometry import shape, box, mapping, LineString
 from shapely.ops import unary_union
+from shapely.validation import make_valid
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "data"
@@ -205,7 +206,7 @@ def municipalities(name, bbox):
     for uf in UF[name]:
         f = fetch(f"https://raw.githubusercontent.com/tbrugz/geodata-br/master/geojson/geojs-{uf}-mun.json", f"mun_{uf}.json")
         for ft in json.loads(f.read_text(encoding="utf-8", errors="replace"))["features"]:
-            g = shape(ft["geometry"]).buffer(0)
+            g = make_valid(shape(ft["geometry"]))  # buffer(0) descartava parte de polígonos inválidos
             if not g.intersects(frame):
                 continue
             g = g.simplify(0.012 if name == "rs" else 0.0008)

@@ -7,7 +7,7 @@
   <meta name="author" content="Marga Moraes">
   <meta name="description" content="Atlas de projetos de Marga Moraes, geógrafa e analista ambiental: recursos hídricos, uso e ocupação do solo e cartografia.">
   <meta name="theme-color" content="#007d0c">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,500;1,9..144,500&family=DM+Mono&display=swap" rel="stylesheet">
@@ -48,36 +48,28 @@
         <span class="num">01</span>
         <div>
           <h2>Atlas de projetos</h2>
-          <p>Escolha um tema e uma camada. O mapa vai até a área de estudo e o painel explica o que é, o que eu fiz e como.</p>
+          <p>Escolha a categoria e o produto. Ligue as camadas calculadas para ver cada análise no mapa.</p>
         </div>
       </header>
 
-      <div class="stage">
-        <aside class="panel rail">
-          <div class="themes" id="filters" role="group" aria-label="Temas"></div>
-          <div class="layers" id="layers" role="listbox" aria-label="Camadas"></div>
+      <div class="cats" id="filters" role="group" aria-label="Categorias"></div>
+      <div class="prods" id="layers" role="listbox" aria-label="Produtos"></div>
+      <div class="board">
+        <aside class="lista">
+          <h4>Camadas calculadas</h4>
+          <div id="temas" role="radiogroup" aria-label="Camada no mapa"></div>
+          <div id="passos" hidden></div>
+          <div class="legend" id="legend"></div>
+          <p class="como" id="como"></p>
+          <div id="vectors" role="group" aria-label="Sobrepor"></div>
         </aside>
-        <div class="views" id="views" role="group" aria-label="O que mostrar"></div>
         <div class="map-wrap">
           <div class="sheet" id="sheet" hidden></div>
           <div id="map" aria-label="Mapa interativo da área de estudo"></div>
-          <div class="swipe" id="swipe" hidden><button type="button" aria-label="Arraste para comparar"></button></div>
-          <span class="swipe-tag left" id="tag-left" hidden></span>
-          <span class="swipe-tag right" id="tag-right" hidden></span>
-          <svg class="north" viewBox="0 0 40 56" aria-label="Norte"><text x="20" y="11">N</text><path d="M20 16 31 50 20 43Z" fill="#14201a"/><path d="M20 16 9 50 20 43Z" fill="#fff" stroke="#14201a" stroke-width="1.5"/></svg>
-          <output class="coords" id="coords"></output>
         </div>
-        <div class="panel dock" id="map-tools">
-          <div class="toolbar">
-            <div class="tool"><span>Base</span><div class="seg" id="bases"></div></div>
-            <div class="tool"><span>Sobrepor</span><div class="seg" id="vectors"></div></div>
-            <div class="tool"><button type="button" class="compare" id="compare" aria-pressed="false">Comparar relevo e uso do solo</button></div>
-          </div>
-          <div class="legend" id="legend"></div>
-        </div>
-        <article class="panel info" id="info" aria-live="polite"></article>
       </div>
-      <p class="source">Bases geradas para este site a partir de dados abertos (Terrain Tiles/SRTM, ESA WorldCover 2021, malha municipal do IBGE). O limite da RH VIII vem do arquivo do projeto.</p>
+      <article class="info" id="info" aria-live="polite"></article>
+      <p class="source">Camadas calculadas para este site com dados abertos: relevo SRTM (Terrain Tiles), ESA WorldCover 2021, malha municipal do IBGE e chuva dos postos da ANA (GHCN/NOAA). Não são os arquivos entregues nos projetos. O limite da RH VIII vem do arquivo do projeto.</p>
     </section>
 
     <section class="category" id="trajetoria">
@@ -97,16 +89,15 @@
     <section class="category" id="ferramentas">
       <header class="sec-head">
         <span class="num">03</span>
-        <div><h2>Ferramentas</h2><p>Cada ferramenta aponta para as camadas do atlas em que foi usada.</p></div>
+        <div><h2>Ferramentas</h2></div>
       </header>
       <table class="attr">
-        <thead><tr><th scope="col">Ferramenta</th><th scope="col">Para que uso</th><th scope="col">No atlas</th></tr></thead>
+        <thead><tr><th scope="col">Ferramenta</th><th scope="col">Para que uso</th><th scope="col">Produtos</th></tr></thead>
         <tbody>
-          <tr data-tool="ArcGIS Pro"><th scope="row">ArcGIS Pro</th><td>Análise de dados ambientais, mapas temáticos e exploração de metodologias.</td><td></td></tr>
-          <tr data-tool="QGIS"><th scope="row">QGIS</th><td>Processamento de dados.</td><td></td></tr>
-          <tr data-tool="PostGIS"><th scope="row">PostgreSQL / PostGIS</th><td>Bancos de dados geográficos dos produtos.</td><td></td></tr>
-          <tr data-tool="ArcGIS Dashboards"><th scope="row">ArcGIS Dashboards</th><td>Painéis para acompanhar ações de fiscalização.</td><td></td></tr>
-          <tr data-tool="Excel"><th scope="row">Excel</th><td>Análise e visualização de dados no dia a dia.</td><td></td></tr>
+          <tr><th scope="row">ArcGIS e QGIS</th><td>Processamento de dados, análise ambiental e mapas temáticos.</td><td>Plano de Recursos Hídricos da RH VIII, plano de Chapéu d’Uvas, Águas para Sempre e fiscalização no CREA-RS.</td></tr>
+          <tr><th scope="row">PostgreSQL / PostGIS</th><td>Bancos de dados geográficos dos produtos.</td><td>Planos da RH VIII e de Chapéu d’Uvas.</td></tr>
+          <tr><th scope="row">ArcGIS Dashboards</th><td>Painéis para acompanhar ações de fiscalização.</td><td>Fiscalização no CREA-RS.</td></tr>
+          <tr><th scope="row">Excel</th><td>Análise e visualização de dados no dia a dia.</td><td>RH VIII, Chapéu d’Uvas, Águas para Sempre e CREA-RS.</td></tr>
         </tbody>
       </table>
     </section>

@@ -1,8 +1,8 @@
 // Conteúdo do atlas. Para mudar um texto, edite aqui.
 // Os mapas entregues nos projetos são de propriedade da empresa e não entram no site.
 //
-// base:   relevo | declividade | uso | sombra
-// vetores: drenagem, curvas, municipios, bacia
+// temas:  camadas do mapa, a primeira é a que abre (ver assets/data/<area>/calc.json)
+// vetores: sobreposições ligadas ao abrir: drenagem, curvas, municipios, bacia
 // banco:  [grupo, [vetores], [rasters]], mostrado como a organização dos dados do projeto
 window.GRUPOS = [
   { id: 'agua', nome: 'Recursos hídricos' },
@@ -13,14 +13,14 @@ window.GRUPOS = [
 
 window.CAMADAS = [
   {
-    id: 'macae-fisico', grupo: 'agua', area: 'macae', base: 'sombra', vetores: ['drenagem', 'bacia', 'municipios'],
+    id: 'macae-fisico', grupo: 'agua', area: 'macae', temas: ['hips', 'decl', 'uso'], vetores: ['drenagem', 'bacia'],
     titulo: 'Caracterização física da bacia',
     projeto: 'Revisão do Plano de Recursos Hídricos da RH VIII, Macaé e das Ostras (RJ)',
     periodo: '2025 – atual',
     oque: 'O retrato físico da região hidrográfica: geologia, geomorfologia, solos e hidrografia. É a parte do diagnóstico que explica por onde a água corre, onde infiltra e onde escoa rápido.',
     feito: 'Elaborei a caracterização física do diagnóstico físico-biótico, dos mapas ao texto técnico, e revisei e organizei os demais temas.',
     como: ['Processamento dos dados de geologia, geomorfologia, solos e hidrografia', 'Produção dos mapas temáticos', 'Redação do texto técnico e revisão dos demais temas', 'Estruturação do banco de dados geográficos do projeto'],
-    ferramentas: ['ArcGIS Pro', 'QGIS', 'PostGIS'],
+    ferramentas: ['ArcGIS', 'QGIS', 'PostGIS'],
     banco: [
       ['Limites', ['TER_Limites_RHVIII'], []],
       ['Hidrografia', ['HID_TrechoDrenagem_BH06_RHVIII', 'HID_Lagoas_RHVIII'], []],
@@ -31,78 +31,77 @@ window.CAMADAS = [
     ],
   },
   {
-    id: 'macae-monitoramento', grupo: 'agua', area: 'macae', base: 'sombra', vetores: ['drenagem', 'bacia', 'municipios'],
+    id: 'macae-monitoramento', grupo: 'agua', area: 'macae', temas: ['postos'], vetores: ['drenagem', 'bacia'],
     titulo: 'Redes de monitoramento',
     projeto: 'Revisão do Plano de Recursos Hídricos da RH VIII, Macaé e das Ostras (RJ)',
     periodo: '2025 – atual',
     oque: 'As estações que medem chuva, vazão e qualidade da água. Sem elas, um plano de bacia não tem como saber se o que propôs funcionou.',
     feito: 'Analisei como as redes pluviométrica, fluviométrica e de qualidade da água evoluíram desde o plano de 2014 e compus o orçamento do novo programa de monitoramento.',
     como: ['Comparação das redes atuais com as do plano de 2014', 'Orçamento do novo programa com referências do SICRO/DNIT, da ANA e do INEA'],
-    ferramentas: ['ArcGIS Pro', 'Excel', 'SICRO/DNIT'],
+    ferramentas: ['ArcGIS', 'Excel', 'SICRO/DNIT'],
   },
   {
-    id: 'macae-clima', grupo: 'agua', area: 'macae', base: 'sombra', vetores: ['drenagem', 'bacia', 'municipios'],
+    id: 'macae-clima', grupo: 'agua', area: 'macae', temas: ['chuva'], vetores: ['bacia'],
     titulo: 'Chuva e temperatura',
     projeto: 'Revisão do Plano de Recursos Hídricos da RH VIII, Macaé e das Ostras (RJ)',
     periodo: '2025 – atual',
     oque: 'Como a chuva e a temperatura variam dentro da região e ao longo das estações. É o que entra de água na bacia antes de qualquer uso.',
     feito: 'Produzi os mapas sazonais de precipitação e temperatura média da RH VIII.',
     como: ['Dados de precipitação da ANA e de temperatura do INMET', 'Um mapa por estação do ano, com a mesma escala de cores'],
-    ferramentas: ['ArcGIS Pro'],
+    ferramentas: ['ArcGIS'],
   },
   {
-    id: 'macae-socio', grupo: 'agua', area: 'macae', base: 'sombra', vetores: ['bacia', 'municipios', 'drenagem'],
+    id: 'macae-socio', grupo: 'agua', area: 'macae', temas: ['muni', 'urbano', 'uso'], vetores: ['bacia'],
     titulo: 'Socioeconomia da bacia e das lagoas',
     projeto: 'Revisão do Plano de Recursos Hídricos da RH VIII, Macaé e das Ostras (RJ)',
     periodo: '2025 – atual',
     oque: 'Quem vive e produz na bacia e no entorno das lagoas costeiras, e portanto quem demanda água e pressiona os corpos hídricos.',
     feito: 'Elaborei a caracterização socioeconômica da bacia e das lagoas costeiras.',
     como: ['Levantamento e análise dos dados socioeconômicos', 'Mapeamento temático e texto técnico'],
-    ferramentas: ['ArcGIS Pro', 'Excel'],
+    ferramentas: ['ArcGIS', 'Excel'],
   },
   {
-    id: 'uvas-fisico', grupo: 'solo', area: 'uvas', base: 'sombra', vetores: ['drenagem', 'bacia', 'municipios'],
+    id: 'uvas-fisico', grupo: 'solo', area: 'uvas', temas: ['hips', 'decl', 'uso'], vetores: ['drenagem', 'bacia'],
     titulo: 'Meio físico da represa',
     projeto: 'Plano de uso e ocupação da bacia de contribuição da represa de Chapéu d’Uvas (MG)',
     periodo: '2025 – atual',
     oque: 'Tudo o que drena para a represa. O relevo, os solos e a rede de drenagem definem o que chega ao reservatório.',
     feito: 'Elaborei a caracterização física do diagnóstico físico-biótico e revisei e organizei os demais temas.',
     como: ['Processamento dos dados de geologia, geomorfologia, solos e hidrografia', 'Produção dos mapas temáticos', 'Redação do texto técnico'],
-    ferramentas: ['ArcGIS Pro', 'QGIS', 'PostGIS'],
+    ferramentas: ['ArcGIS', 'QGIS', 'PostGIS'],
   },
   {
-    id: 'uvas-app', grupo: 'solo', area: 'uvas', base: 'sombra', vetores: ['drenagem', 'bacia', 'municipios'],
+    id: 'uvas-app', grupo: 'solo', area: 'uvas', temas: ['app', 'app_uso'], vetores: ['bacia'],
     titulo: 'Áreas de preservação permanente',
     projeto: 'Plano de uso e ocupação da bacia de contribuição da represa de Chapéu d’Uvas (MG)',
     periodo: '2025 – atual',
     oque: 'As faixas e encostas que a lei manda preservar: margens de rios e da represa, nascentes, topos de morro e declividades acima de 100%.',
     feito: 'Produzi a cartografia das áreas de preservação permanente da bacia.',
     como: ['Modelo digital de terreno ANADEM (ANA)', 'Delimitação das APPs de hidrografia, declividade e topos de morro', 'Composição do mapa final'],
-    ferramentas: ['ArcGIS Pro'],
+    ferramentas: ['ArcGIS'],
   },
   {
-    id: 'uvas-socio', grupo: 'solo', area: 'uvas', base: 'sombra', vetores: ['bacia', 'municipios'],
+    id: 'uvas-socio', grupo: 'solo', area: 'uvas', temas: ['muni', 'urbano', 'uso'], vetores: ['bacia'],
     titulo: 'Diagnóstico socioeconômico',
     projeto: 'Plano de uso e ocupação da bacia de contribuição da represa de Chapéu d’Uvas (MG)',
     periodo: '2025 – atual',
     oque: 'Quem vive e o que se faz em cada comunidade da bacia, e o quanto cada uma está vulnerável. É a base para discutir regras de uso do solo no entorno do reservatório.',
     feito: 'Elaborei o diagnóstico socioeconômico da bacia, cruzando dados do Censo do IBGE com os de um trabalho de campo que visitou cada comunidade. A análise permitiu entender a vulnerabilidade de cada uma.',
     como: ['Visita a cada comunidade da bacia de contribuição', 'Cruzamento dos dados de campo com o Censo do IBGE', 'Mapas coropléticos', 'Relatório com a análise da vulnerabilidade por comunidade'],
-    ferramentas: ['Trabalho de campo', 'Censo IBGE', 'ArcGIS Pro', 'Excel'],
+    ferramentas: ['Trabalho de campo', 'Censo IBGE', 'ArcGIS', 'Excel'],
   },
   {
-    id: 'uvas-erosao', grupo: 'solo', area: 'uvas', base: 'declividade', vetores: ['bacia', 'drenagem'],
+    id: 'uvas-erosao', grupo: 'solo', area: 'uvas', temas: ['erosao', 'decl', 'uso'], vetores: ['bacia'],
     titulo: 'Erosão',
     projeto: 'Plano de uso e ocupação da bacia de contribuição da represa de Chapéu d’Uvas (MG)',
     periodo: '2025 – atual',
     oque: 'Onde o solo tende a ser arrancado e levado para a represa. Declividade é um dos fatores que entram nessa conta, ao lado de solo, chuva e cobertura.',
     feito: 'Produzi a cartografia da modelagem de erosão.',
     como: ['Composição cartográfica dos resultados da modelagem', 'Padronização de legendas e layout dos mapas'],
-    ferramentas: ['ArcGIS Pro'],
-    nota: 'O mapa mostra a declividade do terreno, não o resultado do modelo de erosão.',
+    ferramentas: ['ArcGIS'],
   },
   {
-    id: 'uvas-banco', grupo: 'solo', area: 'uvas', base: 'sombra', vetores: ['curvas', 'drenagem', 'bacia', 'municipios'],
+    id: 'uvas-banco', grupo: 'solo', area: 'uvas', temas: [], vetores: ['curvas', 'drenagem', 'bacia', 'municipios'],
     titulo: 'Banco de dados geográfico',
     projeto: 'Plano de uso e ocupação da bacia de contribuição da represa de Chapéu d’Uvas (MG)',
     periodo: '2025 – atual',
@@ -120,7 +119,7 @@ window.CAMADAS = [
     ],
   },
   {
-    id: 'joinville', grupo: 'solo', area: 'joinville', base: 'sombra', vetores: ['drenagem', 'municipios', 'bacia'],
+    id: 'joinville', grupo: 'solo', area: 'joinville', temas: ['muni', 'uso', 'urbano', 'hips'], vetores: ['bacia', 'municipios'],
     destaque: ['Joinville'], rotulos: true,
     titulo: 'Águas para Sempre (PSA)',
     projeto: 'Pagamento por Serviços Ambientais da Companhia Águas de Joinville (SC)',
@@ -128,10 +127,10 @@ window.CAMADAS = [
     oque: 'Um programa que remunera quem conserva. Para desenhar isso é preciso saber quem está nas bacias que abastecem a cidade.',
     feito: 'Elaborei o diagnóstico socioeconômico das bacias dos rios Cubatão e Piraí, com dados do IBGE, do IPHAN e das prefeituras.',
     como: ['Levantamento de dados do IBGE, do IPHAN e das prefeituras', 'Análise socioeconômica das duas bacias', 'Mapeamento temático e texto técnico'],
-    ferramentas: ['ArcGIS Pro', 'Excel'],
+    ferramentas: ['ArcGIS', 'Excel'],
   },
   {
-    id: 'dunas', grupo: 'pesquisa', area: 'litoral', base: 'uso', vetores: ['municipios'],
+    id: 'dunas', grupo: 'pesquisa', area: 'litoral', temas: ['uso', 'relevo'], vetores: ['municipios'],
     foco: [[-30.22, -50.35], [-29.5, -49.8]], destaque: ['Cidreira', 'Arroio do Sal'],
     titulo: 'Dunas frontais do Litoral Norte',
     projeto: 'TCC em Geografia, UFRGS',
@@ -142,7 +141,7 @@ window.CAMADAS = [
     ferramentas: ['Geoprocessamento', 'Análise multitemporal'],
   },
   {
-    id: 'arenizacao', grupo: 'pesquisa', area: 'viana', base: 'uso', vetores: ['drenagem', 'municipios'],
+    id: 'arenizacao', grupo: 'pesquisa', area: 'viana', temas: ['uso', 'declividade', 'relevo'], vetores: ['drenagem', 'municipios'],
     destaque: ['Manoel Viana'],
     titulo: 'Arenização em Manoel Viana',
     projeto: 'Resumo expandido no 5º Simpósio de Gestão Ambiental, Uergs',
@@ -153,7 +152,7 @@ window.CAMADAS = [
     ferramentas: ['Geoprocessamento', 'Uso e cobertura do solo'],
   },
   {
-    id: 'ar', grupo: 'pesquisa', area: 'poa', base: 'uso', vetores: ['municipios'],
+    id: 'ar', grupo: 'pesquisa', area: 'poa', temas: ['uso', 'relevo'], vetores: ['municipios'],
     titulo: 'Qualidade do ar e saúde pública',
     projeto: 'Pesquisa acadêmica em Porto Alegre',
     periodo: '2024',
@@ -163,7 +162,7 @@ window.CAMADAS = [
     ferramentas: ['Análise de dados ambientais'],
   },
   {
-    id: 'indigenas', grupo: 'territorio', area: 'rs', base: 'sombra', vetores: ['municipios'],
+    id: 'indigenas', grupo: 'territorio', area: 'rs', temas: ['sombra'], vetores: ['municipios'],
     titulo: 'Conflitos e territórios indígenas',
     projeto: 'Estágio na Secretaria da Segurança Pública do RS',
     periodo: '2023',
@@ -174,13 +173,13 @@ window.CAMADAS = [
     nota: 'Os territórios não são mostrados aqui.',
   },
   {
-    id: 'crea', grupo: 'territorio', area: 'rs', base: 'sombra', vetores: ['municipios'],
+    id: 'crea', grupo: 'territorio', area: 'rs', temas: ['sombra'], vetores: ['municipios'],
     titulo: 'Fiscalização no CREA-RS',
     projeto: 'Estágio em geoprocessamento no CREA-RS',
     periodo: '2023 – 2025',
     oque: 'O acompanhamento das ações de fiscalização profissional no território gaúcho, em relatórios, mapas e painéis.',
     feito: 'Produzi relatórios periódicos de fiscalização, desenvolvi painéis interativos e colaborei no site de dados geoespaciais do conselho.',
     como: ['Análise dos dados de fiscalização', 'Mapas para os relatórios periódicos', 'Painéis em ArcGIS Dashboards'],
-    ferramentas: ['ArcGIS Dashboards', 'ArcGIS Pro', 'Excel'],
+    ferramentas: ['ArcGIS Dashboards', 'ArcGIS', 'Excel'],
   },
 ];
