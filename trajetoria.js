@@ -71,16 +71,29 @@
       add('path', { class: 'tributary', d: `${line(edge(1))}L${line(edge(-1).reverse()).slice(1)}Z` });
       return pts;
     };
-    [0.13, 0.37, 0.62, 0.87].forEach((f, k) => {
-      const i = Math.round(f * n), [x, y] = axis[i], side = k % 2 ? 1 : -1;
+    // cada afluente tem posição, lado, tamanho, meandro e ramificação próprios
+    const afluentes = [
+      { f: 0.08, lado: -1, comp: 55, abre: 30, meandro: 1.6, ramos: [] },
+      { f: 0.19, lado: 1, comp: 96, abre: 58, meandro: 3.4, ramos: [[0.35, -1, 20], [0.55, 1, 30], [0.75, -1, 14]] },
+      { f: 0.36, lado: 1, comp: 44, abre: 40, meandro: 1, ramos: [[0.5, 1, 18]] },
+      { f: 0.55, lado: -1, comp: 110, abre: 40, meandro: 4.4, ramos: [[0.4, 1, 24], [0.68, -1, 20]] },
+      { f: 0.68, lado: 1, comp: 34, abre: 26, meandro: 0.8, ramos: [] },
+      { f: 0.83, lado: 1, comp: 78, abre: 66, meandro: 2.4, ramos: [[0.3, 1, 30], [0.6, -1, 22]] },
+      { f: 0.93, lado: -1, comp: 62, abre: 46, meandro: 2, ramos: [[0.55, -1, 24]] },
+    ];
+    for (const q of afluentes) {
+      const i = Math.round(q.f * n), [x, y] = axis[i];
       const a = axis[Math.max(0, i - 6)], b = axis[Math.min(n, i + 6)];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / len, ty = (b[1] - a[1]) / len;
-      const at = (back, out) => [x - tx * back - ty * out * side, y - ty * back + tx * out * side];
-      const L = wide ? 1 : 0.45;
-      const main = stream([at(78 * L, 48 * L), at(52 * L, 40 * L), at(36 * L, 3), [x, y]], half(i) * 0.6, wide ? 2.6 : 1.4);
-      const j = main[18];
-      stream([at(46 * L, 62 * L), at(40 * L, 46 * L), at(52 * L, 32 * L), [j.x, j.y]], j.h * 0.6, wide ? 1.6 : 1);
-    });
+      const L = wide ? 1 : 0.34;
+      const at = (back, out) => [x - tx * back * L - ty * out * q.lado * L, y - ty * back * L + tx * out * q.lado * L];
+      const main = stream([at(q.comp, q.abre), at(q.comp * 0.62, q.abre * 0.9), at(q.comp * 0.45, 4), [x, y]], half(i) * 0.6, q.meandro * L);
+      for (const [onde, sentido, tam] of q.ramos) {
+        const j = main[Math.round(onde * 40)], s = tam * L;
+        const de = [j.x - tx * s * 0.8 + j.nx * s * sentido, j.y - ty * s * 0.8 + j.ny * s * sentido];
+        stream([de, [de[0] + tx * s * 0.6, de[1] + ty * s * 0.6], [j.x - tx * s * 0.4, j.y - ty * s * 0.4], [j.x, j.y]], j.h * 0.55, q.meandro * L * 0.5);
+      }
+    }
     add('path', { class: 'water', fill: 'url(#agua)', d: `${line(offset(1, 0))}L${line(offset(-1, 0).reverse()).slice(1)}Z` });
     add('path', { class: 'current', d: line(axis) });
 

@@ -39,7 +39,7 @@
         <a class="btn" href="https://lattes.cnpq.br/2070751108358762" target="_blank" rel="noopener noreferrer">Lattes</a>
       </div>
     </div>
-    <p class="hero-credit">Porto Alegre, Delta do Jacuí e Guaíba. Relevo e drenagem derivados de dados abertos.</p>
+    <p class="hero-credit">Porto Alegre, Delta do Jacuí e Guaíba.</p>
   </section>
 
   <main>
@@ -48,49 +48,46 @@
         <span class="num">01</span>
         <div>
           <h2>Atlas de projetos</h2>
-          <p>Escolha um tema e uma camada. Veja os mapas do projeto, os dados e, ao lado, o que é, o que eu fiz e como.</p>
+          <p>Escolha um tema e uma camada. O mapa vai até a área de estudo e o painel explica o que é, o que eu fiz e como.</p>
         </div>
       </header>
 
-      <div class="themes" id="filters" role="group" aria-label="Temas"></div>
-      <div class="layers" id="layers" role="listbox" aria-label="Camadas"></div>
-
-      <div class="atlas">
-        <div class="map-col">
-          <div class="views" id="views" role="group" aria-label="O que mostrar"></div>
-          <div class="map-wrap">
-            <div class="sheet" id="sheet" hidden></div>
-            <div id="map" aria-label="Mapa interativo da área de estudo"></div>
-            <div class="swipe" id="swipe" hidden><button type="button" aria-label="Arraste para comparar"></button></div>
-            <span class="swipe-tag left" id="tag-left" hidden></span>
-            <span class="swipe-tag right" id="tag-right" hidden></span>
-            <svg class="north" viewBox="0 0 40 56" aria-label="Norte"><text x="20" y="11">N</text><path d="M20 16 31 50 20 43Z" fill="#14201a"/><path d="M20 16 9 50 20 43Z" fill="#fff" stroke="#14201a" stroke-width="1.5"/></svg>
-            <output class="coords" id="coords"></output>
-          </div>
-          <div class="series" id="series" hidden></div>
-          <div class="map-tools" id="map-tools">
+      <div class="stage">
+        <aside class="panel rail">
+          <div class="themes" id="filters" role="group" aria-label="Temas"></div>
+          <div class="layers" id="layers" role="listbox" aria-label="Camadas"></div>
+        </aside>
+        <div class="views" id="views" role="group" aria-label="O que mostrar"></div>
+        <div class="map-wrap">
+          <div class="sheet" id="sheet" hidden></div>
+          <div id="map" aria-label="Mapa interativo da área de estudo"></div>
+          <div class="swipe" id="swipe" hidden><button type="button" aria-label="Arraste para comparar"></button></div>
+          <span class="swipe-tag left" id="tag-left" hidden></span>
+          <span class="swipe-tag right" id="tag-right" hidden></span>
+          <svg class="north" viewBox="0 0 40 56" aria-label="Norte"><text x="20" y="11">N</text><path d="M20 16 31 50 20 43Z" fill="#14201a"/><path d="M20 16 9 50 20 43Z" fill="#fff" stroke="#14201a" stroke-width="1.5"/></svg>
+          <output class="coords" id="coords"></output>
+        </div>
+        <div class="panel dock" id="map-tools">
           <div class="toolbar">
             <div class="tool"><span>Base</span><div class="seg" id="bases"></div></div>
             <div class="tool"><span>Sobrepor</span><div class="seg" id="vectors"></div></div>
             <div class="tool"><button type="button" class="compare" id="compare" aria-pressed="false">Comparar relevo e uso do solo</button></div>
           </div>
           <div class="legend" id="legend"></div>
-          <p class="source">Bases geradas para este site a partir de dados abertos (Terrain Tiles/SRTM, ESA WorldCover 2021, malha municipal do IBGE). Os mapas entregues nos projetos aparecem em "Mapas do projeto". O limite da RH VIII vem do arquivo do projeto.</p>
-          </div>
         </div>
-
-        <article class="info" id="info" aria-live="polite"></article>
+        <article class="panel info" id="info" aria-live="polite"></article>
       </div>
+      <p class="source">Bases geradas para este site a partir de dados abertos (Terrain Tiles/SRTM, ESA WorldCover 2021, malha municipal do IBGE). O limite da RH VIII vem do arquivo do projeto.</p>
     </section>
 
     <section class="category" id="trajetoria">
       <header class="sec-head">
         <span class="num">02</span>
-        <div><h2>Trajetória</h2><p>Da nascente, em 2014, até o trabalho atual.</p></div>
+        <div><h2>Trajetória</h2></div>
       </header>
       <ol class="river">
         <li><time>2014 – 2018</time><h3>Técnico em Controle Ambiental</h3><p class="org">IFSul, campus Camaquã</p></li>
-        <li><time>2022 – 2025</time><h3>Bacharelado em Geografia</h3><p class="org">UFRGS</p><p>TCC sobre as dunas frontais entre Cidreira e Arroio do Sal.</p></li>
+        <li><time>2022 – 2025</time><h3>Bacharelado em Geografia</h3><p class="org">UFRGS</p><p>TCC sobre as mudanças das dunas frontais entre Cidreira e Arroio do Sal - Rio Grande do Sul.</p></li>
         <li><time>2023</time><h3>Estagiária de Geoprocessamento</h3><p class="org">Secretaria da Segurança Pública do RS</p><p>Conflitos e territórios indígenas do estado.</p></li>
         <li><time>2023 – 2025</time><h3>Estagiária em Geoprocessamento</h3><p class="org">CREA-RS</p><p>Relatórios de fiscalização, painéis e dados geoespaciais.</p></li>
         <li><time>2025 – atual</time><h3>Analista Ambiental</h3><p class="org">Água e Solo Estudos e Projetos</p><p>Planos de bacia, de uso do solo e estudos hidrogeológicos. Antes, Estagiária e Assistente Ambiental.</p></li>
@@ -122,7 +119,7 @@
       <div class="contact-grid">
         <div>
           <p class="contact-name">Marga <em>Moraes</em></p>
-          <p class="contact-role">Geógrafa (UFRGS) · Técnica em Controle Ambiental (IFSul) · Inglês C2</p>
+          <p class="contact-role">Geógrafa (UFRGS) · Técnica em Controle Ambiental (IFSul)</p>
           <a class="contact-row" href="mailto:margarethmoraes@outlook.com.br"><span>E-mail</span><b>margarethmoraes@outlook.com.br</b></a>
           <a class="contact-row" href="https://www.linkedin.com/in/margamoraes" target="_blank" rel="noopener noreferrer"><span>LinkedIn</span><b>in/margamoraes</b></a>
           <a class="contact-row" href="https://lattes.cnpq.br/2070751108358762" target="_blank" rel="noopener noreferrer"><span>Lattes</span><b>2070751108358762</b></a>
@@ -149,5 +146,6 @@
   <script src="hero.js"></script>
   <script src="trajetoria.js"></script>
   <script src="secoes.js"></script>
+  <script src="passaros.js"></script>
 </body>
 </html>

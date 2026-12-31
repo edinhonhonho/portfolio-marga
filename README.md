@@ -7,7 +7,7 @@ python -m http.server 8000
 ```
 
 - Textos do atlas: `camadas.js`
-- Mapas produzidos nos projetos: coloque em `mapas/` e liste no campo `imagens` da camada
+- Os mapas entregues nos projetos são de propriedade da empresa e não entram no site
 - Bases dos mapas: `assets/data/`, geradas por `scripts/gerar_dados.py`
 - Base da capa (Porto Alegre): `scripts/gerar_capa.py`
 

@@ -10,7 +10,8 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const num = v => v.toLocaleString('pt-BR');
 
-  const map = L.map('map', { zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: false, preferCanvas: true, attributionControl: true });
+  const map = L.map('map', { zoomSnap: 0.25, zoomDelta: 0.5, scrollWheelZoom: false, preferCanvas: true, attributionControl: true, zoomControl: false });
+  L.control.zoom({ position: 'topright' }).addTo(map);
   map.attributionControl.setPrefix(false);
   map.attributionControl.addAttribution('ESA WorldCover 2021 (CC BY 4.0) · SRTM/Terrain Tiles · IBGE');
   L.control.scale({ imperial: false }).addTo(map);
@@ -35,7 +36,7 @@
   };
 
   let grupo, current, data, base, compareOn = false, split = 0.5, token = 0;
-  let baseLayer, topLayer, vectorLayers = {};
+  let baseLayer, topLayer, moldura, vectorLayers = {};
   const active = new Set();
 
   const path = (area, file) => `assets/data/${area}/${file}`;
@@ -87,6 +88,9 @@
       topLayer = L.imageOverlay(path(current.area, 'uso.webp'), b, { pane: 'compare', alt: '' }).addTo(map);
       topLayer.on('load', clip);
     }
+    // moldura da folha do mapa
+    if (moldura) map.removeLayer(moldura);
+    moldura = L.rectangle(b, { interactive: false, color: '#fff', weight: 6, fill: false }).addTo(map);
     $('swipe').hidden = $('tag-left').hidden = $('tag-right').hidden = !compareOn;
     $('tag-left').textContent = BASES.relevo;
     $('tag-right').textContent = BASES.uso;
@@ -192,14 +196,15 @@
     map.setMaxBounds(null);
     map.setMinZoom(0);
     const full = L.latLngBounds(meta.bounds);
-    // Com bacia ou foco, enquadra o recorte de interesse; sem eles, preenche a moldura
-    const target = vectorLayers.bacia ? vectorLayers.bacia.getLayers()[0].getBounds().pad(0.06) : c.foco ? L.latLngBounds(c.foco) : null;
-    const zoom = target ? map.getBoundsZoom(target) : map.getBoundsZoom(full, c.area !== 'rs');
-    const center = (target || full).getCenter();
+    // enquadra a área de interesse no espaço que os painéis deixam livre
+    const target = vectorLayers.bacia ? L.featureGroup(vectorLayers.bacia.getLayers().filter(l => l.getBounds)).getBounds() : c.foco ? L.latLngBounds(c.foco) : full;
+    const largo = window.innerWidth > 1000;
+    const [tl, br] = largo ? [L.point(300, 70), L.point(390, window.innerWidth < 1280 ? 290 : 170)] : [L.point(10, 10), L.point(10, 10)];
+    const zoom = map.getBoundsZoom(target, false, tl.add(br));
+    const center = map.unproject(map.project(target.getCenter(), zoom).add(br.subtract(tl).divideBy(2)), zoom);
     if (animate && !calm && sameArea) map.flyTo(center, zoom, { duration: 0.8 });
     else map.setView(center, zoom, { animate: false });
-    map.setMaxBounds(full.pad(0.25));
-    map.setMinZoom(map.getBoundsZoom(full) - 0.25);
+    map.setMinZoom(zoom - 1.5);
 
     setBase();
     drawVectors();
@@ -209,65 +214,28 @@
     views();
   }
 
-  // o quadro do mapa alterna entre os mapas do projeto, a organização dos dados e o mapa interativo
-  const VISTAS = { mapas: 'Mapas do projeto', banco: 'Banco de dados', interativo: 'Mapa interativo' };
-  let vista, item = 0, timer = 0;
+  // o palco alterna entre o mapa interativo e a organização dos dados
+  const VISTAS = { interativo: 'Mapa interativo', banco: 'Banco de dados' };
 
   function views() {
-    const tem = { mapas: current.imagens, banco: current.banco, interativo: true };
-    const lista = Object.keys(VISTAS).filter(k => tem[k]);
-    $('views').hidden = lista.length < 2;
-    $('views').innerHTML = lista.map(k => `<button type="button" data-v="${k}">${VISTAS[k]}</button>`).join('');
-    show(lista[0]);
+    $('views').hidden = !current.banco;
+    $('views').innerHTML = Object.entries(VISTAS).map(([k, n]) => `<button type="button" data-v="${k}">${n}</button>`).join('');
+    show('interativo');
   }
 
-  function parar() { clearInterval(timer); timer = 0; }
-
   function show(v) {
-    parar();
-    vista = v; item = 0;
     for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.v === v);
     $('sheet').hidden = v === 'interativo';
     $('map-tools').hidden = v !== 'interativo';
-    $('series').hidden = v !== 'mapas' || current.imagens.length < 2;
-    if (v === 'mapas') {
-      const meses = current.imagens.length > 6;
-      $('series').innerHTML = current.imagens.map((m, i) => `<button type="button" data-i="${i}">${esc(m.curto || m.legenda)}</button>`).join('')
-        + (meses ? '<button type="button" class="play" data-play aria-pressed="false">▶ Animar os meses</button>' : '');
-      current.imagens.forEach(m => { new Image().src = m.src; });
-      mostrar(0);
-    }
     if (v === 'banco') {
       const tabela = (n, tipo) => `<li><i class="${tipo}"></i>${esc(n)}</li>`;
       $('sheet').innerHTML = `<div class="db"><p><i class="vetor"></i>vetor <i class="raster"></i>raster</p><div>${current.banco.map(([nome, vet, ras]) =>
         `<section><h4>${esc(nome)}<small>${vet.length + ras.length}</small></h4><ul>${vet.map(n => tabela(n, 'vetor')).join('')}${ras.map(n => tabela(n, 'raster')).join('')}</ul></section>`).join('')}</div></div>`;
       $('sheet').scrollTop = 0;
-    }
-    if (v === 'interativo') map.invalidateSize();
-  }
-
-  function mostrar(i) {
-    item = i;
-    const m = current.imagens[i];
-    $('sheet').innerHTML = `<button type="button" class="folha" title="Ampliar"><img src="${esc(m.src)}" alt="${esc(m.legenda)}"></button>`;
-    for (const b of $('series').querySelectorAll('[data-i]')) b.setAttribute('aria-pressed', +b.dataset.i === i);
+    } else map.invalidateSize();
   }
 
   $('views').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.v); });
-  $('series').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (!b) return;
-    if (!('play' in b.dataset)) { parar(); mostrar(+b.dataset.i); }
-    else if (timer) parar();
-    else {
-      // a média anual é o primeiro item; a animação percorre só os meses
-      const passo = () => mostrar(item >= current.imagens.length - 1 ? 1 : item + 1);
-      passo();
-      timer = setInterval(passo, 1100);
-    }
-    const play = $('series').querySelector('[data-play]');
-    if (play) { play.setAttribute('aria-pressed', !!timer); play.textContent = timer ? '❚❚ Pausar' : '▶ Animar os meses'; }
-  });
 
   // mostra as camadas do tema e marca a escolhida
   function mark(c) {
@@ -275,8 +243,9 @@
       grupo = c.grupo;
       $('layers').innerHTML = CAMADAS.filter(x => x.grupo === grupo).map(x =>
         `<button type="button" role="option" class="layer" data-id="${x.id}">
-           <img loading="lazy" src="${x.imagens ? x.imagens[0].src.replace('mapas/', 'mapas/mini/') : path(x.area, `mini_${x.base}.webp`)}" alt=""><b>${esc(x.titulo)}</b></button>`).join('');
+           <img loading="lazy" src="${path(x.area, `mini_${x.base === 'sombra' ? 'relevo' : x.base}.webp`)}" alt=""><b>${esc(x.titulo)}</b></button>`).join('');
       $('layers').scrollLeft = 0;
+      $('layers').scrollTop = 0;
       for (const b of $('filters').children) b.setAttribute('aria-pressed', b.dataset.g === grupo);
     }
     for (const b of $('layers').children) b.setAttribute('aria-selected', b.dataset.id === c.id);
@@ -310,15 +279,6 @@
     compareOn = !compareOn;
     setBase(); toolbar(); legend();
   });
-  $('sheet').addEventListener('click', e => {
-    if (!e.target.closest('.folha')) return;
-    const img = $('modal').querySelector('img'), m = current.imagens[item];
-    img.src = m.src;
-    img.alt = m.legenda;
-    $('modal').showModal();
-  });
-  $('modal').addEventListener('click', e => { if (e.target === $('modal')) $('modal').close(); });
-
   window.abrirCamada = id => select(id, true);
   map.setView([-22.3, -42.1], 9);
   select(CAMADAS[0].id, false);

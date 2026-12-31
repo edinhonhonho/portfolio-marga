@@ -68,16 +68,17 @@
       c.stroke();
       stroke(data.curvas.filter(f => !f.m).map(f => f.c), 'rgba(160,230,165,.09)', 0.5);
       stroke(data.curvas.filter(f => f.m).map(f => f.c), 'rgba(160,230,165,.2)', 0.7);
-      for (let o = 1; o <= 5; o++) stroke(data.rios.filter(r => r.o === o).map(r => r.c), 'rgba(88,170,230,.3)', 0.2 + o * 0.35);
+      for (let o = 1; o <= 5; o++) stroke(data.rios.filter(r => r.o === o).map(r => r.c), `rgba(88,170,230,${0.1 + o * 0.07})`, 0.2 + o * o * 0.09);
 
       // caminhos por onde as partículas correm
-      const make = (coords, speed, size, every) => {
+      // cada ordem de rio tem sua própria presença: as cabeceiras são fios discretos, os troncos se destacam
+      const make = (coords, speed, size, every, tail, alpha) => {
         const pts = project(coords), len = measure(pts);
-        return { pts, len, total: len[len.length - 1], speed, size, every };
+        return { pts, len, total: len[len.length - 1], speed, size, every, tail, alpha };
       };
       paths = [
-        ...data.correntes.map(c2 => make(c2, 16, 1.3, 240)),
-        ...data.rios.filter(r => r.o >= 3).map(r => make(r.c, 7 + r.o * 2, 0.6 + r.o * 0.2, 170)),
+        ...data.correntes.map(c2 => make(c2, 14, 1.2, 230, 40, 0.4)),
+        ...data.rios.map(r => make(r.c, 5 + r.o * 2.6, [0.6, 0.8, 1.15, 1.7, 2.3][r.o - 1], [95, 100, 120, 130, 140][r.o - 1], 10 + r.o * 7, [0.26, 0.36, 0.52, 0.7, 0.85][r.o - 1])),
       ];
       drops = [];
       paths.forEach(p => {
@@ -123,9 +124,9 @@
         drop.d += p.speed * dt;
         if (drop.d > p.total) { drop.d -= p.total; drop.i = 0; }
         let from = at(drop, drop.d);
-        for (let s = 1; s <= 6; s++) {
-          const to = at(drop, Math.max(0, drop.d - s * 6)), fade = Math.floor((s - 1) / 2), key = `${p.size}|${fade}`;
-          if (!batches.has(key)) batches.set(key, { size: p.size, fade, path: new Path2D() });
+        for (let s = 1; s <= 5; s++) {
+          const to = at(drop, Math.max(0, drop.d - (s * p.tail) / 5)), key = `${p.size}|${p.alpha}|${s}`;
+          if (!batches.has(key)) batches.set(key, { size: p.size, alpha: p.alpha * (1 - (s - 1) / 5), path: new Path2D() });
           const { path } = batches.get(key);
           path.moveTo(from[0], from[1]);
           path.lineTo(to[0], to[1]);
@@ -133,8 +134,8 @@
         }
       }
       ctx.lineCap = 'butt';
-      for (const { size, fade, path } of batches.values()) {
-        ctx.strokeStyle = `rgba(196,232,255,${[0.6, 0.3, 0.1][fade]})`;
+      for (const { size, alpha, path } of batches.values()) {
+        ctx.strokeStyle = `rgba(196,232,255,${alpha.toFixed(3)})`;
         ctx.lineWidth = size;
         ctx.stroke(path);
       }
