@@ -7,8 +7,7 @@
       b.type = 'button';
       b.textContent = c.titulo;
       b.addEventListener('click', () => {
-        document.querySelector('#filters [data-g=""]').click();
-        document.querySelector(`.layer[data-id="${c.id}"]`).click();
+        window.abrirCamada(c.id);
         document.getElementById('atlas').scrollIntoView();
       });
       cell.append(b);
@@ -24,8 +23,8 @@
     const d = rs.flatMap(f => lines(f.geometry)).map(l => 'M' + l.map(xy).join('L')).join('');
     const [px, py] = xy([-51.22, -30.03]).split(' ');
     svg.setAttribute('viewBox', `${-57.75 * k} 26.9 ${8.2 * k} 7`);
-    svg.innerHTML = `<path d="${d}" fill="none" stroke="#5f6b63" stroke-width="0.008"/>
-      <path d="M${px} 26.9V33.9M${-57.75 * k} ${py}H${-49.55 * k}" stroke="#007d0c" stroke-width="0.012" stroke-dasharray="0.08 0.06"/>
-      <circle cx="${px}" cy="${py}" r="0.13" fill="#007d0c" stroke="#fff" stroke-width="0.05"/>`;
+    svg.innerHTML = `<path d="${d}" fill="none" stroke="rgba(160,230,165,.7)" stroke-width="0.009"/>
+      <path d="M${px} 26.9V33.9M${-57.75 * k} ${py}H${-49.55 * k}" stroke="#7ddc86" stroke-width="0.012" stroke-dasharray="0.08 0.06"/>
+      <circle cx="${px}" cy="${py}" r="0.13" fill="#7ddc86" stroke="#fff" stroke-width="0.05"/>`;
   });
 })();

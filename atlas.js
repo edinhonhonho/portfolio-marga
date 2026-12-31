@@ -34,7 +34,7 @@
     return cache.get(url);
   };
 
-  let current, data, base, compareOn = false, split = 0.5, token = 0;
+  let grupo, current, data, base, compareOn = false, split = 0.5, token = 0;
   let baseLayer, topLayer, vectorLayers = {};
   const active = new Set();
 
@@ -42,18 +42,18 @@
 
   function vector(key, gj, area) {
     if (key === 'drenagem') {
-      return L.geoJSON(gj, { interactive: false, style: f => ({ color: '#1667a8', weight: (narrow() ? 0.1 : 0.2) + f.properties.o * (narrow() ? 0.3 : 0.45), opacity: 0.9 }) });
+      return L.geoJSON(gj, { interactive: false, style: f => ({ color: '#4a90c2', weight: f.properties.o * (narrow() ? 0.22 : 0.32), opacity: 0.75 }) });
     }
     if (key === 'curvas') {
-      return L.geoJSON(gj, { interactive: false, style: f => ({ color: '#8a6a45', weight: f.properties.m ? 1 : 0.4, opacity: 0.65 }) });
+      return L.geoJSON(gj, { interactive: false, style: f => ({ color: '#a58c6f', weight: f.properties.m ? 0.8 : 0.3, opacity: 0.55 }) });
     }
     if (key === 'bacia') {
       return L.layerGroup([
-        L.geoJSON(gj, { interactive: false, style: { color: '#fff', weight: 6, fill: false } }),
-        L.geoJSON(gj, { interactive: false, style: { color: '#007d0c', weight: 3, fill: false } }),
+        L.geoJSON(gj, { interactive: false, style: { color: '#fff', weight: 5, fill: false } }),
+        L.geoJSON(gj, { interactive: false, style: { color: '#007d0c', weight: 2, fill: false } }),
       ]);
     }
-    const group = L.layerGroup([L.geoJSON(gj, { interactive: false, style: { color: '#3b453e', weight: area === 'rs' ? 0.4 : 0.9, dashArray: area === 'rs' ? null : '4 4', fill: false } })]);
+    const group = L.layerGroup([L.geoJSON(gj, { interactive: false, style: { color: '#8b948d', weight: area === 'rs' ? 0.4 : 0.7, dashArray: area === 'rs' ? null : '4 4', fill: false } })]);
     for (const f of gj.features) {
       const destaque = (current.destaque || []).includes(f.properties.nome);
       if (area === 'rs' || !(destaque || (f.properties.grande && !narrow()))) continue;
@@ -129,10 +129,10 @@
     if (show.includes('relevo')) items.push(`<span class="key"><em>${num(m.hyps[0])} m</em><span class="ramp"></span><em>${num(m.hyps[1])} m</em></span>`);
     if (show.includes('uso')) items.push(...m.uso.map(u => key(u.cor, u.nome)));
     if (show.includes('declividade')) items.push(...SLOPE.map(([n, c]) => key(c, n)));
-    if (active.has('drenagem')) items.push(key('#1667a8', `Drenagem derivada do relevo (a partir de ${num(m.limiarDrenagem)} km²)`, 'line'));
-    if (active.has('curvas')) items.push(key('#8a6a45', `Curvas de ${m.curva} m`, 'line'));
+    if (active.has('drenagem')) items.push(key('#4a90c2', `Drenagem derivada do relevo (a partir de ${num(m.limiarDrenagem)} km²)`, 'line'));
+    if (active.has('curvas')) items.push(key('#a58c6f', `Curvas de ${m.curva} m`, 'line'));
     if (active.has('bacia')) items.push(key('#007d0c', `Bacia delimitada pelo relevo: ${num(m.areaBacia)} km²`, 'line'));
-    if (active.has('municipios')) items.push(key('#3b453e', 'Limites municipais', 'line'));
+    if (active.has('municipios')) items.push(key('#8b948d', 'Limites municipais', 'line'));
     $('legend').innerHTML = items.join('');
   }
 
@@ -155,14 +155,16 @@
       </div>
       <ul class="chips">${c.ferramentas.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
       ${c.nota ? `<p class="note">${esc(c.nota)}</p>` : ''}
-      ${shots ? `<h4 class="shots-title">Mapas produzidos no projeto</h4><div class="shots">${shots}</div>` : ''}
       ${stats}`;
+    el.scrollTop = 0;
+    const gallery = $('gallery');
+    gallery.innerHTML = shots ? `<h4>Mapas produzidos no projeto</h4><div class="shots">${shots}</div>` : '';
     // imagem ausente: tira o item e, se não sobrar nenhum, a galeria inteira
-    for (const img of el.querySelectorAll('.shots img')) {
+    for (const img of gallery.querySelectorAll('.shots img')) {
       img.addEventListener('error', () => {
         const box = img.closest('.shots');
         img.closest('button').remove();
-        if (!box.children.length) { box.previousElementSibling.remove(); box.remove(); }
+        if (!box.children.length) gallery.innerHTML = '';
       });
     }
     el.classList.remove('enter');
@@ -174,7 +176,7 @@
     const c = CAMADAS.find(x => x.id === id);
     if (!c) return;
     const mine = ++token;
-    for (const b of document.querySelectorAll('.layer')) b.setAttribute('aria-selected', b.dataset.id === id);
+    mark(c);
     const keys = Object.keys(VETORES);
     const [meta, ...gjs] = await Promise.all([getJSON(path(c.area, 'meta.json')),
       ...keys.map(k => (k === 'bacia' && !['macae', 'uvas'].includes(c.area) ? null : getJSON(path(c.area, `${k}.json`))))]);
@@ -212,24 +214,25 @@
     info();
   }
 
-  function buildList(filter) {
-    $('layers').innerHTML = GRUPOS.filter(g => !filter || g.id === filter).map(g =>
-      `<p class="group-name" role="presentation">${g.nome}</p>` + CAMADAS.filter(c => c.grupo === g.id).map(c =>
-        `<button type="button" role="option" class="layer" data-id="${c.id}" aria-selected="${current ? current.id === c.id : false}">
-           <img loading="lazy" src="${path(c.area, `mini_${c.base}.webp`)}" alt="">
-           <span><b>${esc(c.titulo)}</b><small>${esc(c.periodo)}</small></span><i></i>
-         </button>`).join('')).join('');
+  // mostra as camadas do tema e marca a escolhida
+  function mark(c) {
+    if (c.grupo !== grupo) {
+      grupo = c.grupo;
+      $('layers').innerHTML = CAMADAS.filter(x => x.grupo === grupo).map(x =>
+        `<button type="button" role="option" class="layer" data-id="${x.id}">
+           <img loading="lazy" src="${path(x.area, `mini_${x.base}.webp`)}" alt=""><b>${esc(x.titulo)}</b></button>`).join('');
+      $('layers').scrollLeft = 0;
+      for (const b of $('filters').children) b.setAttribute('aria-pressed', b.dataset.g === grupo);
+    }
+    for (const b of $('layers').children) b.setAttribute('aria-selected', b.dataset.id === c.id);
   }
 
-  $('filters').innerHTML = [{ id: '', nome: 'Todas as camadas' }, ...GRUPOS].map(g =>
-    `<button type="button" data-g="${g.id}" aria-pressed="${!g.id}">${g.nome}</button>`).join('');
+  $('filters').innerHTML = GRUPOS.map(g =>
+    `<button type="button" data-g="${g.id}" aria-pressed="false">${g.nome}<sup>${CAMADAS.filter(c => c.grupo === g.id).length}</sup></button>`).join('');
 
   $('filters').addEventListener('click', e => {
     const b = e.target.closest('button');
-    if (!b) return;
-    for (const x of $('filters').children) x.setAttribute('aria-pressed', x === b);
-    buildList(b.dataset.g);
-    if (b.dataset.g && current.grupo !== b.dataset.g) select(CAMADAS.find(c => c.grupo === b.dataset.g).id, true);
+    if (b && b.dataset.g !== grupo) select(CAMADAS.find(c => c.grupo === b.dataset.g).id, true);
   });
   $('layers').addEventListener('click', e => {
     const b = e.target.closest('.layer');
@@ -252,7 +255,7 @@
     compareOn = !compareOn;
     setBase(); toolbar(); legend();
   });
-  $('info').addEventListener('click', e => {
+  $('gallery').addEventListener('click', e => {
     const b = e.target.closest('.shots button');
     if (!b) return;
     const img = $('modal').querySelector('img');
@@ -262,7 +265,7 @@
   });
   $('modal').addEventListener('click', e => { if (e.target === $('modal')) $('modal').close(); });
 
-  buildList('');
+  window.abrirCamada = id => select(id, true);
   map.setView([-22.3, -42.1], 9);
   select(CAMADAS[0].id, false);
 })();

@@ -45,7 +45,7 @@
       }
     }
     const n = axis.length - 1;
-    const half = i => 1 + (wide ? 8 : 5) * Math.pow(i / n, 1.25);
+    const half = i => 0.6 + (wide ? 2.4 : 2) * (i / n);
     const offset = (side, extra) => axis.map(([x, y], i) => {
       const a = axis[Math.max(0, i - 1)], b = axis[Math.min(n, i + 1)];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -57,19 +57,29 @@
     add('stop', { offset: 0, 'stop-color': '#8cc3ea' }, grad);
     add('stop', { offset: 1, 'stop-color': '#1b5f96' }, grad);
 
-    add('path', { class: 'plain', d: line(axis), 'stroke-width': wide ? 46 : 26 });
-    for (const extra of [6, 12]) {
-      add('path', { class: 'bank', d: line(offset(1, extra)) });
-      add('path', { class: 'bank', d: line(offset(-1, extra)) });
-    }
-    // afluentes ramificados, entrando no sentido da corrente
-    [0.14, 0.36, 0.63, 0.86].forEach((f, k) => {
-      const i = Math.round(f * n), [x, y] = axis[i], side = k % 2 ? 1 : -1, L = wide ? 1 : 0.45;
-      const at = (along, across) => (wide ? [x - along * L, y + across * side * L] : [x + across * side * L, y - along * L]);
-      const [s, c, m, p] = [at(64, 62), at(44, 36), at(12, 26), [x, y]];
-      add('path', { class: 'tributary', 'stroke-width': 1.6, d: `M${s}C${c} ${m} ${p}` });
-      add('path', { class: 'tributary', 'stroke-width': 0.9, d: `M${at(30, 68)}Q${at(32, 46)} ${at(33, 36)}` });
-      add('path', { class: 'tributary', 'stroke-width': 0.9, d: `M${at(78, 36)}Q${at(60, 40)} ${at(47, 44)}` });
+    // afluentes: curvas sinuosas que afinam na nascente e chegam quase paralelas ao rio
+    const bezier = ([a, b, c, d], t) => [0, 1].map(k => (1 - t) ** 3 * a[k] + 3 * (1 - t) ** 2 * t * b[k] + 3 * (1 - t) * t * t * c[k] + t ** 3 * d[k]);
+    const stream = (ctrl, width, wiggle) => {
+      const pts = [];
+      for (let s = 0; s <= 40; s++) {
+        const u = s / 40, p = bezier(ctrl, u), q = bezier(ctrl, Math.min(1, u + 0.01)), r = bezier(ctrl, Math.max(0, u - 0.01));
+        const len = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1, nx = -(q[1] - r[1]) / len, ny = (q[0] - r[0]) / len;
+        const w = wiggle * Math.sin(u * Math.PI * 5) * Math.sin(u * Math.PI);
+        pts.push({ x: p[0] + nx * w, y: p[1] + ny * w, nx, ny, h: 0.15 + width * u });
+      }
+      const edge = side => pts.map(p => [p.x + p.nx * p.h * side, p.y + p.ny * p.h * side]);
+      add('path', { class: 'tributary', d: `${line(edge(1))}L${line(edge(-1).reverse()).slice(1)}Z` });
+      return pts;
+    };
+    [0.13, 0.37, 0.62, 0.87].forEach((f, k) => {
+      const i = Math.round(f * n), [x, y] = axis[i], side = k % 2 ? 1 : -1;
+      const a = axis[Math.max(0, i - 6)], b = axis[Math.min(n, i + 6)];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / len, ty = (b[1] - a[1]) / len;
+      const at = (back, out) => [x - tx * back - ty * out * side, y - ty * back + tx * out * side];
+      const L = wide ? 1 : 0.45;
+      const main = stream([at(78 * L, 48 * L), at(52 * L, 40 * L), at(36 * L, 3), [x, y]], half(i) * 0.6, wide ? 2.6 : 1.4);
+      const j = main[18];
+      stream([at(46 * L, 62 * L), at(40 * L, 46 * L), at(52 * L, 32 * L), [j.x, j.y]], j.h * 0.6, wide ? 1.6 : 1);
     });
     add('path', { class: 'water', fill: 'url(#agua)', d: `${line(offset(1, 0))}L${line(offset(-1, 0).reverse()).slice(1)}Z` });
     add('path', { class: 'current', d: line(axis) });

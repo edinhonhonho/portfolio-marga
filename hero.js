@@ -66,9 +66,9 @@
       c.strokeStyle = 'rgba(150,210,255,.55)';
       c.lineWidth = 1;
       c.stroke();
-      stroke(data.curvas.filter(f => !f.m).map(f => f.c), 'rgba(160,230,165,.17)', 0.6);
-      stroke(data.curvas.filter(f => f.m).map(f => f.c), 'rgba(160,230,165,.4)', 0.9);
-      for (let o = 1; o <= 5; o++) stroke(data.rios.filter(r => r.o === o).map(r => r.c), 'rgba(88,170,230,.4)', 0.3 + o * 0.4);
+      stroke(data.curvas.filter(f => !f.m).map(f => f.c), 'rgba(160,230,165,.09)', 0.5);
+      stroke(data.curvas.filter(f => f.m).map(f => f.c), 'rgba(160,230,165,.2)', 0.7);
+      for (let o = 1; o <= 5; o++) stroke(data.rios.filter(r => r.o === o).map(r => r.c), 'rgba(88,170,230,.3)', 0.2 + o * 0.35);
 
       // caminhos por onde as partículas correm
       const make = (coords, speed, size, every) => {
@@ -76,8 +76,8 @@
         return { pts, len, total: len[len.length - 1], speed, size, every };
       };
       paths = [
-        ...data.correntes.map(c2 => make(c2, 22, 1.7, 115)),
-        ...data.rios.map(r => make(r.c, 8 + r.o * 2.5, r.o > 2 ? 1.6 : 1, 90 - r.o * 8)),
+        ...data.correntes.map(c2 => make(c2, 16, 1.3, 240)),
+        ...data.rios.filter(r => r.o >= 3).map(r => make(r.c, 7 + r.o * 2, 0.6 + r.o * 0.2, 170)),
       ];
       drops = [];
       paths.forEach(p => {
@@ -116,22 +116,25 @@
         ctx.stroke();
       }
 
-      // um traço por espessura, para desenhar tudo em poucas chamadas
+      // cada partícula é um rastro que se apaga; agrupar por espessura e opacidade mantém poucas chamadas
       const batches = new Map();
       for (const drop of drops) {
         const p = drop.p;
         drop.d += p.speed * dt;
         if (drop.d > p.total) { drop.d -= p.total; drop.i = 0; }
-        if (!batches.has(p.size)) batches.set(p.size, new Path2D());
-        const path = batches.get(p.size);
-        const head = at(drop, drop.d), mid = at(drop, Math.max(0, drop.d - 6)), tail = at(drop, Math.max(0, drop.d - 13));
-        path.moveTo(tail[0], tail[1]);
-        path.lineTo(mid[0], mid[1]);
-        path.lineTo(head[0], head[1]);
+        let from = at(drop, drop.d);
+        for (let s = 1; s <= 6; s++) {
+          const to = at(drop, Math.max(0, drop.d - s * 6)), fade = Math.floor((s - 1) / 2), key = `${p.size}|${fade}`;
+          if (!batches.has(key)) batches.set(key, { size: p.size, fade, path: new Path2D() });
+          const { path } = batches.get(key);
+          path.moveTo(from[0], from[1]);
+          path.lineTo(to[0], to[1]);
+          from = to;
+        }
       }
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(196,232,255,.92)';
-      for (const [size, path] of batches) {
+      ctx.lineCap = 'butt';
+      for (const { size, fade, path } of batches.values()) {
+        ctx.strokeStyle = `rgba(196,232,255,${[0.6, 0.3, 0.1][fade]})`;
         ctx.lineWidth = size;
         ctx.stroke(path);
       }

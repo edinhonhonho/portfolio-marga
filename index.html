@@ -29,7 +29,7 @@
   <section class="hero" id="topo">
     <canvas id="hero-map" aria-hidden="true"></canvas>
     <div class="hero-text">
-      <p class="eyebrow">Geógrafa · Analista Ambiental · Porto Alegre</p>
+      <p class="eyebrow">Geógrafa · Analista Ambiental</p>
       <h1>Marga<br><em>Moraes</em></h1>
       <p class="sub">Faço mapas e diagnósticos para planos de bacia e de uso do solo, do processamento do dado ao texto técnico.</p>
       <div class="cta">
@@ -39,7 +39,7 @@
         <a class="btn" href="https://lattes.cnpq.br/2070751108358762" target="_blank" rel="noopener noreferrer">Lattes</a>
       </div>
     </div>
-    <p class="hero-credit">Porto Alegre, Delta do Jacuí e Guaíba. Relevo e drenagem derivados de dados abertos; correntes ilustrativas.<span class="hint"> Passe o mouse para ver o relevo.</span></p>
+    <p class="hero-credit">Porto Alegre, Delta do Jacuí e Guaíba. Relevo e drenagem derivados de dados abertos.</p>
   </section>
 
   <main>
@@ -48,15 +48,14 @@
         <span class="num">01</span>
         <div>
           <h2>Atlas de projetos</h2>
-          <p>Escolha uma camada. O mapa vai até a área de estudo e o painel explica o que é, o que eu fiz e como.</p>
+          <p>Escolha um tema e uma camada. Ao lado do mapa está o que é, o que eu fiz e como.</p>
         </div>
       </header>
 
-      <div class="filters" id="filters" role="group" aria-label="Filtrar camadas por tema"></div>
+      <div class="themes" id="filters" role="group" aria-label="Temas"></div>
+      <div class="layers" id="layers" role="listbox" aria-label="Camadas"></div>
 
       <div class="atlas">
-        <div class="layers" id="layers" role="listbox" aria-label="Camadas"></div>
-
         <div class="map-col">
           <div class="map-wrap">
             <div id="map" aria-label="Mapa interativo da área de estudo"></div>
@@ -77,6 +76,8 @@
 
         <article class="info" id="info" aria-live="polite"></article>
       </div>
+
+      <div class="gallery" id="gallery"></div>
     </section>
 
     <section class="category" id="trajetoria">
@@ -96,7 +97,7 @@
     <section class="category" id="ferramentas">
       <header class="sec-head">
         <span class="num">03</span>
-        <div><h2>Ferramentas e atuação</h2><p>Cada ferramenta aponta para as camadas do atlas em que foi usada.</p></div>
+        <div><h2>Ferramentas</h2><p>Cada ferramenta aponta para as camadas do atlas em que foi usada.</p></div>
       </header>
       <table class="attr">
         <thead><tr><th scope="col">Ferramenta</th><th scope="col">Para que uso</th><th scope="col">No atlas</th></tr></thead>
@@ -108,30 +109,25 @@
           <tr data-tool="Excel"><th scope="row">Excel</th><td>Análise e visualização de dados no dia a dia.</td><td></td></tr>
         </tbody>
       </table>
-      <dl class="fields">
-        <div><dt>Recursos hídricos e planejamento</dt><dd>Planos de bacia, diagnósticos físico-bióticos e socioeconômicos, monitoramento qualiquantitativo, erosão e estudos hidrogeológicos.</dd></div>
-        <div><dt>Geoprocessamento e bancos de dados</dt><dd>Análises espaciais, mapeamento temático e bases padronizadas para entrega.</dd></div>
-        <div><dt>Comunicação técnica</dt><dd>Relatórios, cadernos de respostas e apresentações. Formação na ELO Escola Livre de Oratória (2026).</dd></div>
-        <div><dt>Orçamentos técnicos</dt><dd>SICRO/DNIT e cotações.</dd></div>
-      </dl>
     </section>
 
-    <section class="category" id="contato">
+    <section class="category contact" id="contato">
       <header class="sec-head">
         <span class="num">04</span>
         <div><h2>Contato</h2></div>
       </header>
-      <div class="stamp">
+      <div class="contact-grid">
+        <div>
+          <p class="contact-name">Marga <em>Moraes</em></p>
+          <p class="contact-role">Geógrafa (UFRGS) · Técnica em Controle Ambiental (IFSul) · Inglês C2</p>
+          <a class="contact-row" href="mailto:margarethmoraes@outlook.com.br"><span>E-mail</span><b>margarethmoraes@outlook.com.br</b></a>
+          <a class="contact-row" href="https://www.linkedin.com/in/margamoraes" target="_blank" rel="noopener noreferrer"><span>LinkedIn</span><b>in/margamoraes</b></a>
+          <a class="contact-row" href="https://lattes.cnpq.br/2070751108358762" target="_blank" rel="noopener noreferrer"><span>Lattes</span><b>2070751108358762</b></a>
+        </div>
         <figure class="locator">
           <svg id="locator" role="img" aria-label="Mapa de localização: Porto Alegre no Rio Grande do Sul"></svg>
-          <figcaption>Porto Alegre, RS · 30°02′ S 51°13′ O</figcaption>
+          <figcaption>Porto Alegre, RS</figcaption>
         </figure>
-        <div class="stamp-body">
-          <p class="stamp-title">Marga Moraes<span>Geógrafa (UFRGS) · Técnica em Controle Ambiental (IFSul) · Inglês C2</span></p>
-          <a class="stamp-row" href="mailto:margarethmoraes@outlook.com.br"><span>E-mail</span><b>margarethmoraes@outlook.com.br</b></a>
-          <a class="stamp-row" href="https://www.linkedin.com/in/margamoraes" target="_blank" rel="noopener noreferrer"><span>LinkedIn</span><b>in/margamoraes</b></a>
-          <a class="stamp-row" href="https://lattes.cnpq.br/2070751108358762" target="_blank" rel="noopener noreferrer"><span>Lattes</span><b>2070751108358762</b></a>
-        </div>
       </div>
     </section>
 
@@ -139,7 +135,7 @@
 
   <footer>
     <div class="scale" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    <p>Marga Moraes · Porto Alegre, 30°02′ S 51°13′ O</p>
+    <p>Marga Moraes · Porto Alegre</p>
   </footer>
 
   <dialog id="modal"><form method="dialog"><button aria-label="Fechar">×</button></form><img alt=""></dialog>
