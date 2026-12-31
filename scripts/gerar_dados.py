@@ -15,7 +15,7 @@ from scipy import ndimage
 import contourpy
 import rasterio
 from rasterio.enums import Resampling
-from rasterio.features import shapes
+from rasterio.features import rasterize, shapes
 from rasterio.transform import from_bounds
 from rasterio.vrt import WarpedVRT
 from shapely.geometry import shape, box, mapping, LineString
@@ -30,7 +30,7 @@ R = 6378137.0
 AREAS = {
     "macae":     ((-42.66, -22.64, -41.66, -21.98), 11, ("ponto", -41.782, -22.374)),
     "uvas":      ((-43.86, -21.70, -43.36, -21.18), 12, ("represa",)),
-    "joinville": ((-49.36, -26.50, -48.70, -25.96), 11, None),
+    "joinville": ((-49.36, -26.50, -48.70, -25.96), 11, ("bacias", [("Cubatão", -48.800, -26.177), ("Piraí", -48.787, -26.478)])),
     "litoral":   ((-50.95, -30.32, -49.35, -29.42), 11, None),
     "viana":     ((-55.82, -29.78, -55.14, -29.26), 11, None),
     "poa":       ((-51.36, -30.28, -50.98, -29.93), 11, None),
@@ -247,27 +247,50 @@ def main():
         riv = rivers(smooth, down, acc, thr, to_ll)
 
         basin, basin_gj, area = None, None, None
-        if outlet:
+        tr = from_bounds(*ext, w, h)
+
+        def seed_at(lon, lat_, raio):
+            x, y = merc(lon, lat_)
+            col, row = int((x - ext[0]) / res), int((ext[3] - y) / res)
+            k = int(raio / ground)
+            win = acc[max(0, row - k):row + k, max(0, col - k):col + k]
+            rr, cc = np.unravel_index(win.argmax(), win.shape)
+            return (max(0, row - k) + rr) * w + max(0, col - k) + cc
+
+        def contorno(mask):
+            polys = [shape(p) for p, v in shapes(mask.astype(np.uint8), mask=mask, transform=tr)]
+            p = max(polys, key=lambda q: q.area).simplify(res * 2.5)
+            return {"type": "Polygon", "coordinates": [[[round(v, 5) for v in lonlat(*xy)] for xy in p.exterior.coords]]}
+
+        limite = ROOT / "scripts" / "limites" / f"{name}.json"
+        if limite.exists():  # limite oficial do projeto, no lugar do calculado pelo relevo
+            basin_gj = json.loads(limite.read_text(encoding="utf-8"))
+            geom = shape(basin_gj["geometry"])
+            proj = [{"type": "Polygon", "coordinates": [[merc(*c) for c in p.exterior.coords]]} for p in geom.geoms]
+            basin = rasterize(proj, out_shape=dem.shape, transform=tr).astype(bool)
+            area = basin_gj["properties"]["km2"]
+        elif outlet and outlet[0] == "bacias":
+            basin, feats = np.zeros(dem.shape, bool), []
+            for nome, lon, lat_ in outlet[1]:
+                m = upstream(down, order, seed_at(lon, lat_, 800), dem.shape)
+                km2 = round(float(m.sum() * cell_km2))
+                print("  bacia", nome, km2)
+                basin |= m
+                c = shape(contorno(m)).representative_point()
+                feats.append({"type": "Feature", "properties": {"nome": nome, "km2": km2, "rotulo": [round(c.y, 4), round(c.x, 4)]}, "geometry": contorno(m)})
+            basin_gj = {"type": "FeatureCollection", "features": feats}
+            area = float(basin.sum() * cell_km2)
+        elif outlet:
             if outlet[0] == "ponto":
-                x, y = merc(outlet[1], outlet[2])
-                col, row = int((x - ext[0]) / res), int((ext[3] - y) / res)
-                k = int(2500 / ground)
-                win = acc[row - k:row + k, col - k:col + k]
-                rr, cc = np.unravel_index(win.argmax(), win.shape)
-                seed = (row - k + rr) * w + col - k + cc
+                seed = seed_at(outlet[1], outlet[2], 2500)
             else:  # maior corpo d'água do recorte = represa; exutório = célula de maior acumulação nela
                 lab, n = ndimage.label(lc == 80)
                 big = lab == 1 + np.argmax(ndimage.sum(lc == 80, lab, range(1, n + 1)))
                 seed = int(np.argmax(np.where(ndimage.binary_dilation(big, iterations=2), acc, 0)))
-                rr, cc = divmod(seed, w)
-                print("  exutório", to_ll(cc, rr), "represa km2", big.sum() * cell_km2)
             basin = upstream(down, order, seed, dem.shape)
             area = float(basin.sum() * cell_km2)
             print("  bacia km2", round(area))
-            polys = [shape(g) for g, v in shapes(basin.astype(np.uint8), mask=basin, transform=from_bounds(*ext, w, h))]
-            g = max(polys, key=lambda p: p.area).simplify(res * 2.5)
-            basin_gj = {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [
-                [[round(v, 5) for v in lonlat(*p)] for p in g.exterior.coords]]}}
+            basin_gj = {"type": "Feature", "properties": {}, "geometry": contorno(basin)}
 
         hs = shade(dem, res, lat, 2.2 if name != "rs" else 8)
         light = (0.45 + 0.75 * hs)[..., None]

@@ -48,7 +48,7 @@
         <span class="num">01</span>
         <div>
           <h2>Atlas de projetos</h2>
-          <p>Escolha um tema e uma camada. Ao lado do mapa está o que é, o que eu fiz e como.</p>
+          <p>Escolha um tema e uma camada. Veja os mapas do projeto, os dados e, ao lado, o que é, o que eu fiz e como.</p>
         </div>
       </header>
 
@@ -57,7 +57,9 @@
 
       <div class="atlas">
         <div class="map-col">
+          <div class="views" id="views" role="group" aria-label="O que mostrar"></div>
           <div class="map-wrap">
+            <div class="sheet" id="sheet" hidden></div>
             <div id="map" aria-label="Mapa interativo da área de estudo"></div>
             <div class="swipe" id="swipe" hidden><button type="button" aria-label="Arraste para comparar"></button></div>
             <span class="swipe-tag left" id="tag-left" hidden></span>
@@ -65,19 +67,20 @@
             <svg class="north" viewBox="0 0 40 56" aria-label="Norte"><text x="20" y="11">N</text><path d="M20 16 31 50 20 43Z" fill="#14201a"/><path d="M20 16 9 50 20 43Z" fill="#fff" stroke="#14201a" stroke-width="1.5"/></svg>
             <output class="coords" id="coords"></output>
           </div>
+          <div class="series" id="series" hidden></div>
+          <div class="map-tools" id="map-tools">
           <div class="toolbar">
             <div class="tool"><span>Base</span><div class="seg" id="bases"></div></div>
             <div class="tool"><span>Sobrepor</span><div class="seg" id="vectors"></div></div>
             <div class="tool"><button type="button" class="compare" id="compare" aria-pressed="false">Comparar relevo e uso do solo</button></div>
           </div>
           <div class="legend" id="legend"></div>
-          <p class="source">Bases geradas para este site a partir de dados abertos (Terrain Tiles/SRTM, ESA WorldCover 2021, malha municipal do IBGE). Os mapas entregues nos projetos aparecem no painel de cada camada.</p>
+          <p class="source">Bases geradas para este site a partir de dados abertos (Terrain Tiles/SRTM, ESA WorldCover 2021, malha municipal do IBGE). Os mapas entregues nos projetos aparecem em "Mapas do projeto". O limite da RH VIII vem do arquivo do projeto.</p>
+          </div>
         </div>
 
         <article class="info" id="info" aria-live="polite"></article>
       </div>
-
-      <div class="gallery" id="gallery"></div>
     </section>
 
     <section class="category" id="trajetoria">
@@ -87,7 +90,7 @@
       </header>
       <ol class="river">
         <li><time>2014 – 2018</time><h3>Técnico em Controle Ambiental</h3><p class="org">IFSul, campus Camaquã</p></li>
-        <li><time>2021 – 2025</time><h3>Bacharelado em Geografia</h3><p class="org">UFRGS</p><p>TCC sobre as dunas frontais entre Cidreira e Arroio do Sal.</p></li>
+        <li><time>2022 – 2025</time><h3>Bacharelado em Geografia</h3><p class="org">UFRGS</p><p>TCC sobre as dunas frontais entre Cidreira e Arroio do Sal.</p></li>
         <li><time>2023</time><h3>Estagiária de Geoprocessamento</h3><p class="org">Secretaria da Segurança Pública do RS</p><p>Conflitos e territórios indígenas do estado.</p></li>
         <li><time>2023 – 2025</time><h3>Estagiária em Geoprocessamento</h3><p class="org">CREA-RS</p><p>Relatórios de fiscalização, painéis e dados geoespaciais.</p></li>
         <li><time>2025 – atual</time><h3>Analista Ambiental</h3><p class="org">Água e Solo Estudos e Projetos</p><p>Planos de bacia, de uso do solo e estudos hidrogeológicos. Antes, Estagiária e Assistente Ambiental.</p></li>
