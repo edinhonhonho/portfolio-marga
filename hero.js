@@ -1,5 +1,6 @@
 // Capa: Porto Alegre, o Delta do Jacuí e o Guaíba. A água desce como partículas sobre uma base
-// desenhada uma única vez, o que mantém a animação leve. Sob o cursor aparece o relevo.
+// desenhada uma única vez, o que mantém a animação leve. Sob o cursor aparece a malha
+// hidrográfica completa, parada.
 (function () {
   const canvas = document.getElementById('hero-map');
   if (!canvas) return;
@@ -14,23 +15,23 @@
     const x0 = mx(w), y1 = my(n), W = mx(e) - x0, H = y1 - my(s);
 
     let width, height, k, ox, oy, paths, drops = [];
-    // três camadas: mapa parado, lente de relevo e partículas. A lente se move só por transform,
+    // três camadas: mapa parado, partículas e a lente com a malha. A lente se move só por transform,
     // então acompanha o cursor mesmo que a animação da água perca quadros.
     const RAIO = 150;
     const still = document.createElement('canvas');
     still.setAttribute('aria-hidden', 'true');
     const lente = document.createElement('div');
     lente.className = 'lente';
-    const relevo = new Image();
-    relevo.alt = '';
-    lente.append(relevo);
-    canvas.before(still, lente);
+    const malha = document.createElement('canvas');
+    lente.append(malha);
+    canvas.before(still);
+    canvas.after(lente); // por cima das partículas: dentro do círculo a água não se move
     const alvo = { x: 0, y: 0, on: false }, lp = { x: 0, y: 0, s: 0 };
     let quadroLente = 0, antesLente = 0;
 
     function pintaLente() {
       lente.style.transform = `translate3d(${lp.x - RAIO}px, ${lp.y - RAIO}px, 0) scale(${lp.s})`;
-      relevo.style.transform = `translate3d(${ox - lp.x + RAIO}px, ${oy - lp.y + RAIO}px, 0)`;
+      malha.style.transform = `translate3d(${RAIO - lp.x}px, ${RAIO - lp.y}px, 0)`;
       lente.style.visibility = lp.s > 0.02 ? 'visible' : 'hidden';
     }
     function andaLente(t) {
@@ -78,8 +79,6 @@
 
       still.width = canvas.width;
       still.height = canvas.height;
-      relevo.style.width = `${W * k}px`;
-      relevo.style.height = `${H * k}px`;
       const c = still.getContext('2d');
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -100,6 +99,28 @@
       stroke(data.curvas.filter(f => !f.m).map(f => f.c), 'rgba(160,230,165,.09)', 0.5);
       stroke(data.curvas.filter(f => f.m).map(f => f.c), 'rgba(160,230,165,.2)', 0.7);
       for (let o = 1; o <= 5; o++) stroke(data.rios.filter(r => r.o === o).map(r => r.c), `rgba(88,170,230,${0.1 + o * 0.07})`, 0.2 + o * o * 0.09);
+
+      // a malha que aparece na lente: todas as ordens, sólidas, do fio de cabeceira ao rio principal
+      malha.width = canvas.width;
+      malha.height = canvas.height;
+      malha.style.width = `${width}px`;
+      malha.style.height = `${height}px`;
+      const m = malha.getContext('2d');
+      m.setTransform(dpr, 0, 0, dpr, 0, 0);
+      m.fillStyle = '#03200a';
+      m.fillRect(0, 0, width, height);
+      m.lineJoin = m.lineCap = 'round';
+      m.beginPath();
+      data.margens.forEach(l => trace(m, project(l)));
+      m.fillStyle = '#1d5b8f';
+      m.fill('evenodd');
+      ['#4f8fbd', '#62aede', '#80c8f2', '#b4e0fb', '#e8f7ff'].forEach((cor, i) => {
+        m.beginPath();
+        data.rios.filter(r => r.o === i + 1).forEach(r => trace(m, project(r.c)));
+        m.strokeStyle = cor;
+        m.lineWidth = [0.7, 1.1, 1.7, 2.6, 3.6][i];
+        m.stroke();
+      });
 
       // caminhos por onde as partículas correm
       // cada ordem de rio tem sua própria presença: as cabeceiras são fios discretos, os troncos se destacam
@@ -171,18 +192,11 @@
       const r = canvas.getBoundingClientRect();
       alvo.x = ev.clientX - r.left;
       alvo.y = ev.clientY - r.top;
-      if (!relevo.src) relevo.src = DIR + 'relevo.webp';
       if (lp.s < 0.02) { lp.x = alvo.x; lp.y = alvo.y; } // nasce sob o cursor
       alvo.on = true;
       moveLente();
     }, { passive: true });
     hero.addEventListener('pointerleave', () => { alvo.on = false; moveLente(); });
-    // carrega e decodifica o relevo antes do primeiro movimento
-    if (window.matchMedia('(hover: hover)').matches) {
-      relevo.src = DIR + 'relevo.webp';
-      if (relevo.decode) relevo.decode().catch(() => {});
-    }
-
     let timer;
     window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(resize, 150); });
     resize();

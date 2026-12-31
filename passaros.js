@@ -1,31 +1,27 @@
-// Gaivotas pairando no céu da trajetória, sempre no mesmo lugar.
-// Cada uma alterna séries de batidas de asa com planeios, em ritmo próprio.
+// Um bando de gaivotas cruza o céu da trajetória uma única vez e some da tela.
 (function () {
   const secao = document.getElementById('trajetoria');
-  if (!secao) return;
+  if (!secao || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const NS = 'http://www.w3.org/2000/svg';
-  const calmo = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const sorte = (a, b) => a + Math.random() * (b - a);
   const ceu = document.createElementNS(NS, 'svg');
   ceu.setAttribute('class', 'birds');
   ceu.setAttribute('aria-hidden', 'true');
-  secao.append(ceu);
 
-  // posição: fração da largura, altura em px a partir do topo da seção, envergadura em px
-  const LARGO = [[0.45, 118, 58], [0.53, 84, 40], [0.585, 140, 30], [0.83, 92, 48], [0.89, 134, 32]];
-  const ESTREITO = [[0.66, 104, 40], [0.8, 80, 28], [0.87, 134, 24]];
-  let aves = [], quadro = null, antes = 0;
+  // formação: atraso em px atrás da líder, altura a partir do topo da seção, envergadura
+  const LARGO = [[0, 112, 58], [90, 80, 42], [120, 148, 40], [210, 62, 32], [260, 128, 46], [350, 100, 28]];
+  const ESTREITO = [[0, 100, 40], [70, 74, 28], [110, 134, 26], [180, 98, 22]];
+  const DURACAO = 8; // segundos para cruzar a tela
+  let aves = [], antes = 0, tempo = 0;
 
   function montar() {
-    ceu.replaceChildren();
-    aves = (window.innerWidth > 900 ? LARGO : ESTREITO).map(([fx, y, env]) => {
+    aves = (window.innerWidth > 900 ? LARGO : ESTREITO).map(([atraso, y, env]) => {
       const g = document.createElementNS(NS, 'g'), corpo = document.createElementNS(NS, 'path');
       corpo.setAttribute('fill', '#17301f');
       g.append(corpo);
       ceu.append(g);
-      return { g, corpo, x: fx * secao.clientWidth, y, k: env / 100, fase: sorte(0, 6), bate: 0, alvo: Math.random() < 0.5 ? 1 : 0, ate: sorte(0.5, 2.5), ritmo: sorte(7.5, 9.5), t: sorte(0, 20) };
+      return { g, corpo, atraso, x: -80, y, k: env / 100, fase: sorte(0, 6), bate: 1, alvo: 1, ate: sorte(1, 2.2), ritmo: sorte(7.5, 9.5), t: sorte(0, 20) };
     });
-    aves.forEach(a => pinta(a));
   }
 
   // duas juntas por asa (ombro e punho); a ponta acompanha o ombro com atraso
@@ -38,34 +34,40 @@
     const asa = l => `M0 -2.5Q${l * cx * 0.55} ${cy - 5} ${l * cx} ${cy - 3.2}Q${l * (cx + px) * 0.52} ${(cy + py) / 2 - 2.6} ${l * px} ${py}` +
       `Q${l * (cx + px) * 0.48} ${(cy + py) / 2 + 2.4} ${l * cx} ${cy + 2.6}Q${l * cx * 0.45} ${cy * 0.5 + 4.5} 0 3Z`;
     a.corpo.setAttribute('d', asa(1) + asa(-1) + 'M-3.4 0a3.4 4.6 0 1 0 6.8 0a3.4 4.6 0 1 0 -6.8 0');
-    const x = a.x + Math.sin(a.t * 0.37) * 7 + Math.sin(a.t * 0.91) * 3;
-    const y = a.y + Math.sin(a.t * 0.53) * 6 - s * f * 2.4;
+    const x = a.x + Math.sin(a.t * 0.91) * 5;
+    const y = a.y + Math.sin(a.t * 0.53) * 9 - s * f * 2.4 - tempo * 6; // sobe aos poucos
     a.g.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(Math.sin(a.t * 0.41) * 7).toFixed(1)}) scale(${a.k})`);
   }
 
   function passo(agora) {
     const dt = Math.min(0.05, (agora - antes) / 1000 || 0);
     antes = agora;
+    tempo += dt;
+    const largura = ceu.clientWidth, velocidade = (largura + 500) / DURACAO;
     for (const a of aves) {
       a.t += dt;
       a.ate -= dt;
       if (a.ate <= 0) {
         a.alvo = a.alvo ? 0 : 1;
-        a.ate = a.alvo ? sorte(0.8, 1.8) : sorte(1.4, 4);
+        a.ate = a.alvo ? sorte(0.8, 1.8) : sorte(0.6, 1.6);
       }
       a.bate += (a.alvo - a.bate) * Math.min(1, dt * 4);
       a.fase += dt * a.ritmo * (0.35 + 0.65 * a.bate);
+      a.x = -70 + velocidade * tempo - a.atraso;
       pinta(a);
     }
-    quadro = requestAnimationFrame(passo);
+    if (aves.every(a => a.x > largura + 70)) ceu.remove();
+    else requestAnimationFrame(passo);
   }
 
-  montar();
-  let largura = window.innerWidth;
-  window.addEventListener('resize', () => { if (window.innerWidth !== largura) { largura = window.innerWidth; montar(); } });
-  if (calmo) return;
-  new IntersectionObserver(([en]) => {
-    cancelAnimationFrame(quadro);
-    if (en.isIntersecting) { antes = performance.now(); quadro = requestAnimationFrame(passo); }
-  }).observe(secao);
+  // só na primeira vez que o título da seção aparece
+  const olho = new IntersectionObserver(([en]) => {
+    if (!en.isIntersecting) return;
+    olho.disconnect();
+    secao.append(ceu);
+    montar();
+    antes = performance.now();
+    requestAnimationFrame(passo);
+  }, { rootMargin: '0px 0px -20% 0px' });
+  olho.observe(secao.querySelector('.sec-head'));
 })();

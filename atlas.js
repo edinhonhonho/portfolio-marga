@@ -56,7 +56,7 @@
     return group;
   }
 
-  // Ordem de desenho fixa, qualquer que seja a ordem dos cliques
+  // sobreposições definidas por produto, sempre na mesma ordem de desenho
   function drawVectors() {
     for (const l of Object.values(vectorLayers)) map.removeLayer(l);
     vectorLayers = {};
@@ -88,7 +88,6 @@
     document.querySelector('.board').classList.toggle('sem-mapa', tema === 'fluxo');
     achado();
     $('sheet').hidden = !vis;
-    $('vectors').hidden = vis;
     if (temaLayer) { map.removeLayer(temaLayer); temaLayer = null; }
     for (const b of $('temas').children) b.setAttribute('aria-checked', b.dataset.k === tema);
     if (tema === 'fluxo') {
@@ -163,10 +162,6 @@
     if (c.banco) itens.push(['banco', 'Organização do banco de dados']);
     if (c.fluxo) itens.push(['fluxo', 'Etapas do diagnóstico']);
     $('temas').innerHTML = itens.map(([k, n]) => `<button type="button" role="radio" data-k="${k}" aria-checked="false">${esc(n)}</button>`).join('');
-    const m = data.meta;
-    const nomes = { bacia: c.area === 'macae' ? 'Limite da RH VIII' : c.area === 'joinville' ? 'Bacias do Cubatão e do Piraí' : 'Limite da bacia', drenagem: 'Drenagem', municipios: 'Divisas municipais', curvas: `Curvas de ${m.curva} m`, postos: 'Postos pluviométricos' };
-    $('vectors').innerHTML = '<span>Sobrepor</span>' + Object.keys(nomes).filter(k => data.vetores[k]).map(k =>
-      `<label><input type="checkbox" value="${k}"${active.has(k) ? ' checked' : ''}>${nomes[k]}</label>`).join('');
   }
 
   function info() {
@@ -232,7 +227,6 @@
     }
     for (const b of $('layers').children) {
       b.setAttribute('aria-selected', b.dataset.id === c.id);
-      if (b.dataset.id === c.id) $('layers').scrollLeft = b.offsetLeft - $('layers').offsetLeft;
     }
   }
 
@@ -267,10 +261,6 @@
       passo = Number(b.dataset.i);
     }
     desenha();
-  });
-  $('vectors').addEventListener('change', e => {
-    e.target.checked ? active.add(e.target.value) : active.delete(e.target.value);
-    drawVectors();
   });
   window.abrirCamada = id => select(id, true);
   map.setView([-22.3, -42.1], 9);
