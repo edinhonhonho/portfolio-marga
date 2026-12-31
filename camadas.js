@@ -111,7 +111,7 @@ window.CAMADAS = [
     feito: 'Produzi a cartografia da modelagem de erosão.',
     como: ['Composição cartográfica dos resultados da modelagem', 'Padronização de legendas e layout dos mapas'],
     ferramentas: ['ArcGIS Pro'],
-    nota: 'A tela mostra a declividade do terreno, não o resultado do modelo de erosão.',
+    nota: 'O mapa interativo mostra a declividade do terreno. O resultado do modelo de erosão está nos mapas abaixo.',
     imagens: [
       { src: 'mapas/uvas-erosao.jpg', legenda: 'Erosão potencial média anual' },
       { src: 'mapas/uvas-erosao-potencial-01-janeiro.jpg', legenda: 'Erosão potencial: Janeiro' },
